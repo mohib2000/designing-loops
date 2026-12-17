@@ -96,6 +96,13 @@ def remove_scene(page, url, out):
     snap(page, out)
 
 
+def remove_start(page, url, out):
+    page.goto(url)
+    for pid in (1, 2, 4):
+        add(page, pid)
+    snap(page, out)
+
+
 def run_scene(b, ref, fn, *a, w=1180, h=760, **kw):
     shop = Shop(ref)
     c = b.new_context(viewport={"width": w, "height": h}, **kw)
@@ -130,6 +137,7 @@ def main():
         b = pw.chromium.launch(channel="msedge", headless=True)
         run_scene(b, "app-baseline", coupon_scene, E / "20261217-192439-b3c609/screens/before.png")
         run_scene(b, "87a0ecb", coupon_scene, E / "20261217-192439-b3c609/screens/after.png")
+        run_scene(b, "app-baseline", remove_start, E / "20261217-193215-37c536/screens/start.png")
         run_scene(b, "app-baseline", remove_scene, E / "20261217-193215-37c536/screens/before.png")
         run_scene(b, "4338b5f", remove_scene, E / "20261217-193215-37c536/screens/after.png")
         run_scene(b, "app-baseline", english_cart, E / "20261217-195242-05a174/screens/before_english.png")

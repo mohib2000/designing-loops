@@ -168,8 +168,12 @@ def flow(s, y, status=None, retry=None, needs_human=None, w=1.3, gap=0.27, h=0.6
         hit = needs_human == "hit"
         shape(s, xt - 0.9, y + h + 0.2, 1.8, 0.42, TINT[AMBER] if hit else "E2E8F4", AMBER if hit else None,
               radius=0.5, lw=1.5)
-        tb(s, xt - 0.9, y + h + 0.2, 1.8, 0.42, "needs a human", 14, True, "92400E" if hit else MUTED,
+        tb(s, xt - 0.9, y + h + 0.2, 1.8, 0.42, "stopped: unclear" if hit else "stops if unclear", 14, True, "92400E" if hit else MUTED,
            PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space=0)
+    if colorful:
+        xa = x0 + 6 * (w + gap) + w / 2
+        shape(s, xa - 0.85, y + h + 0.2, 1.7, 0.42, TINT[PINK], PINK, radius=0.5, lw=1.5)
+        tb(s, xa - 0.85, y + h + 0.2, 1.7, 0.42, "a human decides", 14, True, "9D174D", PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space=0)
 
 
 def pill(s, x, y, text, color, w=None):
@@ -271,7 +275,7 @@ def build_main():
                                                     "", "Every step leaves evidence"], GREEN, 20, hsize=24)
 
     s = slide("The loop we built", "Design", kcolor=VIOLET,
-              notes="Walk left to right. The coloured stages are the agents. Verify is a plain script, not an AI. The human appears at Approve, but that placement is a choice, which we come back to.")
+              notes="Walk left to right. The coloured stages are the agents. Verify is a plain script, not an AI. The human decides at Approve. Triage can also stop early: if a request is unclear or untestable, the loop halts and hands it to a person instead of guessing (that is Case 4).")
     flow(s, 2.2, colorful=True, retry="retry (Verify → Coding)", needs_human="idle")
     for i, (h, b, c) in enumerate([("Think", "Triage reads the report. Planning proposes the smallest change.", VIOLET),
                                    ("Do", "QA writes a test that must fail. Coding edits the app.", CORAL),
@@ -297,12 +301,12 @@ def build_main():
         tb(s, 7.5, y, 5.1, 0.66, r, 16, True, WHITE, anchor=MSO_ANCHOR.MIDDLE, space=0)
 
     s = slide("Live demo: the coupon bug", "Watch this", kcolor=PINK,
-              notes="Switch to the live page and paste the report. Talk over the flowchart while it runs (two to five minutes). If the live run stalls, use the Replay dropdown on the page.")
+              notes="Switch to the 3D page, open Controls (C), paste the report and send it. Talk over the stages while it runs (two to five minutes). If the live run stalls, use Replay in Controls, or the Classic view link for the full evidence.")
     shape(s, 0.6, 1.9, 6.4, 1.7, TINT[PINK], None)
     tb(s, 0.85, 1.95, 5.95, 1.6, "“The 10% off coupon only takes Rs 10 off a big cart, it should take off 10% of the subtotal.”",
        21, False, NAVY, italic=True, anchor=MSO_ANCHOR.MIDDLE)
-    card(s, 0.6, 3.85, 6.4, 2.8, "What to watch", ["The flowchart lights up stage by stage", "Click any stage to see its prompt and output",
-                                                  "If Verify fails, the retry arrow lights", "Nothing ships until someone clicks Approve"], PINK, 17)
+    card(s, 0.6, 3.85, 6.4, 2.8, "What to watch", ["The gorilla walks from stage to stage as the agents work", "Each signpost gem turns green when its stage passes",
+                                                  "If Verify fails, it walks back to Coding to retry", "Nothing ships until a person clicks Approve"], PINK, 17)
     cd = with_screens("coupon")
     img = crop(cd / "screens/before.png", CART_BOX, "coupon_before.png")
     pill(s, 7.5, 1.85, "BEFORE: what the shopper sees", CORAL)
@@ -468,34 +472,62 @@ def build_main():
         tb(s, 4.2, y, 4.4, 0.95, r[1], 16, False, SLATE, anchor=MSO_ANCHOR.MIDDLE)
         tb(s, 8.8, y, 3.9, 0.95, r[2], 16, True, NAVY, anchor=MSO_ANCHOR.MIDDLE)
 
-    # ---- case 2: remove
+    # ---- case 2: remove (one screenshot per slide, so each state is readable)
     d = with_screens("remove")
     _, ms, att, status = stats(d)
+    CART3 = (775, 120, 1165, 680)   # cart panel with three rows
+    CART1 = (775, 120, 1165, 560)   # cart panel with one row
     s = slide("Case 2: the wrong item disappears", "Bug fix", kcolor=CORAL,
-              notes="Add Notebook, Pen Pack and Water Bottle. Remove the first item twice. A shopper expects Water Bottle to remain. Before the fix the page shows Pen Pack after a reload. The visible tests only removed one item, so they never saw it.")
+              notes="Read the steps out. Ask the room which item should be left: Water Bottle. Next slide shows what the buggy shop did.")
     flow(s, 1.85, status, w=1.2, gap=0.25, h=0.58)
-    pill(s, 0.6, 3.1, "BEFORE", CORAL)
-    picture(s, crop(d / "screens/before.png", CART_BOX, "remove_before.png"), 0.6, 3.55, h=3.35)
-    pill(s, 3.9, 3.1, "AFTER", GREEN)
-    picture(s, crop(d / "screens/after.png", CART_BOX, "remove_after.png"), 3.9, 3.55, h=3.35)
-    card(s, 7.3, 3.1, 5.45, 1.7, "What happened", "Cart: Notebook, Pen Pack, Water Bottle. Remove the first row twice. Before: Pen Pack stays. After: Water Bottle stays.", CORAL, 15, hsize=17)
-    card(s, 7.3, 4.95, 2.65, 1.95, "Numbers", [mins(ms), f"{att} coding attempt"], INDIGO, 17, hsize=17)
-    card(s, 10.1, 4.95, 2.65, 1.95, "Why tests missed it", "They only removed one item.", AMBER, 15, hsize=17)
+    shape(s, 0.6, 2.85, 8.2, 1.15, TINT[CORAL], None)
+    tb(s, 0.8, 2.85, 7.8, 1.15, "“When I remove an item from my cart, sometimes the wrong item disappears.”", 19, False, NAVY, italic=True, anchor=MSO_ANCHOR.MIDDLE)
+    card(s, 0.6, 4.2, 8.2, 2.75, "The steps from the report", ["1.  Add Notebook, Pen Pack and Water Bottle (this screenshot)",
+         "2.  Click Remove on the first row (Notebook)", "3.  Click Remove on the first row again (Pen Pack)",
+         "Expected: only Water Bottle is left"], CORAL, 17, hsize=19)
+    pill(s, 9.3, 2.85, "START: three items", INDIGO)
+    picture(s, crop(d / "screens/start.png", CART3, "remove_start.png"), 9.3, 3.3, h=3.65)
 
-    # ---- case 3: urdu
+    s = slide("Before the fix: Pen Pack is left", "Case 2 | Before", kcolor=CORAL,
+              notes="This is the real buggy shop after the two removes and a page reload. The wrong item survived.")
+    pill(s, 0.6, 1.85, "BEFORE: buggy shop, after removing the first row twice", CORAL)
+    picture(s, crop(d / "screens/before.png", CART1, "remove_before.png"), 0.6, 2.35, h=4.7)
+    card(s, 5.0, 2.35, 7.75, 1.35, "Expected", "Water Bottle", GREEN, 22, hsize=18)
+    card(s, 5.0, 3.85, 7.75, 1.35, "Got", "Pen Pack. The second Remove deleted Water Bottle instead.", RED, 16, hsize=18)
+    card(s, 5.0, 5.35, 7.75, 1.7, "Why", "After a row was removed, the other rows kept their old position numbers, so the next Remove pointed at the wrong item.", AMBER, 16, hsize=18)
+
+    s = slide("After the fix: Water Bottle is left", "Case 2 | After", kcolor=GREEN,
+              notes="Same steps on the shop the loop deployed. The fix renumbers the remaining rows after each remove. Five lines in one file.")
+    pill(s, 0.6, 1.85, "AFTER: the loop's fix, same steps", GREEN)
+    picture(s, crop(d / "screens/after.png", CART1, "remove_after.png"), 0.6, 2.35, h=4.7)
+    card(s, 5.0, 2.35, 7.75, 1.6, "The fix", "Renumber the remaining rows after every remove. Five lines in one JavaScript file.", GREEN, 17, hsize=18)
+    card(s, 5.0, 4.1, 3.75, 1.95, "Numbers", [mins(ms), f"{att} coding attempt"], INDIGO, 18, hsize=18)
+    card(s, 9.0, 4.1, 3.75, 1.95, "Why tests missed it", "The old tests only ever removed one item.", AMBER, 16, hsize=18)
+
+    # ---- case 3: urdu (one screenshot per slide)
     d = with_screens("urdu")
     _, ms, att, status = stats(d)
+    PAGE = (0, 0, 1180, 620)
     s = slide("Case 3: add an Urdu language toggle", "Feature", kcolor=VIOLET,
-              notes="A feature, not a bug. The loop wrote its own tests first, then built the toggle. I checked the toggle, right-to-left layout and persistence by hand. Product names stayed English and the Urdu wording needs a native speaker.")
+              notes="A feature, not a bug. The loop wrote its own tests first, then built the toggle. This is the shop before: English only.")
     flow(s, 1.85, status, w=1.2, gap=0.25, h=0.58)
-    pill(s, 0.6, 3.05, "BEFORE: English only", CORAL)
-    picture(s, crop(d / "screens/before_english.png", (0, 0, 1180, 620), "urdu_en.png"), 0.6, 3.5, w=4.4)
-    pill(s, 5.2, 3.05, "AFTER: Urdu, right-to-left", GREEN)
-    picture(s, crop(d / "screens/after_urdu_desktop.png", (0, 0, 1180, 620), "urdu_ur.png"), 5.2, 3.5, w=4.4)
-    pill(s, 9.85, 3.05, "AFTER: mobile", GREEN)
-    picture(s, crop(d / "screens/after_urdu_mobile.png", (0, 0, 780, 1100), "urdu_mobile.png"), 9.85, 3.5, h=3.1)
-    card(s, 0.6, 5.55, 3.0, 1.45, "Numbers", [mins(ms), f"{att} coding attempt"], INDIGO, 15, hsize=16)
-    card(s, 3.75, 5.55, 5.85, 1.45, "Still needs a human", "Product names stayed English. Urdu wording needs a native speaker.", AMBER, 15, hsize=16)
+    pill(s, 0.6, 2.8, "BEFORE: English only", CORAL)
+    picture(s, crop(d / "screens/before_english.png", PAGE, "urdu_en.png"), 0.6, 3.25, w=7.4)
+    card(s, 8.3, 2.8, 4.45, 2.3, "The request", "A language toggle on desktop and mobile, every label in Urdu, right-to-left layout, remembered after refresh.", VIOLET, 15, hsize=18)
+    card(s, 8.3, 5.25, 4.45, 1.65, "Numbers", [mins(ms), f"{att} coding attempt"], INDIGO, 17, hsize=18)
+
+    s = slide("After: the same shop in Urdu", "Case 3 | After, desktop", kcolor=VIOLET,
+              notes="Same cart, toggle switched to Urdu. Layout flips right-to-left. Prices and totals still work.")
+    pill(s, 0.6, 1.85, "AFTER: Urdu, right-to-left", GREEN)
+    picture(s, crop(d / "screens/after_urdu_desktop.png", PAGE, "urdu_ur.png"), 0.6, 2.35, w=9.0)
+    card(s, 9.85, 2.35, 2.9, 4.6, "What changed", ["Toggle button", "Labels in Urdu", "Right-to-left layout", "Choice remembered"], VIOLET, 16, hsize=18)
+
+    s = slide("After: it works on mobile too", "Case 3 | After, mobile", kcolor=VIOLET,
+              notes="Phone-sized screen with the toggle on. I checked this by hand. Product names stayed English, and the Urdu wording needs a native speaker.")
+    pill(s, 0.6, 1.85, "AFTER: phone screen", GREEN)
+    picture(s, crop(d / "screens/after_urdu_mobile.png", (0, 0, 780, 1100), "urdu_mobile.png"), 0.6, 2.35, h=4.75)
+    card(s, 5.0, 2.35, 7.75, 2.0, "Checked by a person", "Toggle visible on desktop and mobile, right-to-left layout, setting kept after reload.", GREEN, 17, hsize=18)
+    card(s, 5.0, 4.55, 7.75, 2.0, "Still needs a human", "Product names stayed English. The Urdu wording was machine written and needs a native speaker.", AMBER, 17, hsize=18)
 
     # ---- case 4
     d = with_screens("cluttered")
@@ -516,14 +548,39 @@ def build_main():
     card(s, 6.8, 1.9, 5.95, 4.6, "A checkable version", ["Cart table text is at least 16 px", "Remove button visible without scrolling on mobile",
                                                       "Product cards sit in a grid of three", "", "Now it is a feature, and the loop can run"], GREEN, 18, hsize=22)
 
-    s = slide("What went wrong while building this", "Honesty", kcolor=CORAL,
-              notes="Say these out loud. They are the most useful part of the talk for anyone who wants to try this.")
-    w = [("Same task, different result", "We ran the coupon case several times. One run needed a retry (a decimal where tests wanted whole rupees). The others passed first time."),
-         ("My own shortcut broke the rule", "A careless git command of mine put a fix on main without approval. Guard rails only protect what goes through them."),
-         ("Hidden tests can be wrong too", "My coupon check matched exact page markup, so it rejected a correct Urdu change. I rewrote it to read only the total's value."),
-         ("Plumbing took most of the time", "Windows paths, quoting and process bugs, not the AI. A fake-agent mode now tests the plumbing in a minute.")]
-    for i, (h, b) in enumerate(w):
-        card(s, 0.6 + (i % 2) * 6.15, 1.9 + (i // 2) * 2.55, 5.95, 2.35, h, b, [CORAL, AMBER, VIOLET, TEAL][i], 15, hsize=18)
+    # ---- example design: a developer's personal loop, from Jira ticket to pull request
+    s = slide("Example: from Jira ticket to pull request", "What this could look like at work", kcolor=INDIGO,
+              notes="This is a design, not something we built today. It uses the same pieces as the demo. The point: the developer's time goes to hard problems while routine tickets arrive as ready-to-review pull requests.")
+    lanes = [("Product manager", VIOLET), ("The developer's loop", TEAL), ("Developer", PINK)]
+    for k, (name, col) in enumerate(lanes):
+        y = 1.85 + k * 1.72
+        shape(s, 0.6, y, 12.15, 1.55, TINT[col], None, radius=0.06)
+        tb(s, 0.75, y, 1.9, 1.55, name, 16, True, col, anchor=MSO_ANCHOR.MIDDLE)
+    def box(x, lane, w, text, col):
+        y = 1.85 + lane * 1.72 + 0.25
+        shape(s, x, y, w, 1.05, WHITE, col, lw=1.75)
+        tb(s, x + 0.05, y, w - 0.1, 1.05, text, 13, True, NAVY, PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space=0)
+    box(2.75, 0, 2.2, "Writes a short ticket with acceptance criteria", VIOLET)
+    box(5.15, 0, 1.6, "Assigns it to a developer", VIOLET)
+    xs = [2.75, 4.4, 6.05, 7.7, 9.35, 11.0]
+    steps = ["Reads the ticket", "Gathers requirements (asks if unclear)", "Plans the change", "Writes tests, then code", "Runs and verifies the tests", "Opens a PR with evidence"]
+    for k, t in enumerate(steps):
+        box(xs[k], 1, 1.55, t, TEAL)
+    box(2.75, 2, 6.0, "Busy with a hard problem. The loop works in parallel.", SLATE)
+    box(9.0, 2, 1.85, "Pulls the PR, tests it locally, reviews", PINK)
+    box(11.0, 2, 1.55, "Approves and merges", PINK)
+    arrow(s, 5.95, 3.15, 5.95, 3.62, VIOLET, 2.5)
+
+    s = slide("What it takes to build that loop", "Same pieces as our demo", kcolor=INDIGO,
+              notes="Everything here maps to something in today's demo: agents as text files, rules in code, a machine check, and a human at the end.")
+    J = [("Trigger", "A Jira automation or webhook starts the loop the moment the ticket is assigned.", VIOLET),
+         ("Read the ticket", "A Jira connector gives the agent the ticket, comments and linked docs. The ticket text is untrusted input.", INDIGO),
+         ("Same stages", "Requirements, plan, tests first, code, verify. The ones from today, with the ticket instead of a bug report.", TEAL),
+         ("A PR, never a merge", "Work happens on a branch per ticket. The loop opens a pull request and is not allowed to merge.", CORAL),
+         ("The developer decides", "Pulls the branch, tests it locally, then approves or leaves comments. Comments go back into the loop.", PINK),
+         ("Guard rails", "Tool limits, a budget per ticket, no secrets in reach, and a stop that asks a person when the ticket is unclear.", AMBER)]
+    for k, (h, body, c) in enumerate(J):
+        card(s, 0.6 + (k % 3) * 4.1, 1.9 + (k // 3) * 2.55, 3.95, 2.35, h, body, c, 15, num=k + 1, hsize=17)
 
     s = slide("Limits you should know about", "Honest limits", kcolor=AMBER,
               notes="Tie each limit to what we saw. Test quality is why the coupon bug existed in the first place.")

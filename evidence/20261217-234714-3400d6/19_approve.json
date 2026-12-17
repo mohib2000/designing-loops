@@ -1,0 +1,3 @@
+{
+  "diff": "diff --git a/app/shop/cart.py b/app/shop/cart.py\nindex a047e95..7967bfc 100644\n--- a/app/shop/cart.py\n+++ b/app/shop/cart.py\n@@ -39,7 +39,7 @@ class Cart:\n \n     def discount(self):\n         if self.coupon_code == \"SAVE10\":\n-            return 10\n+            return self.subtotal() // 10\n         return 0\n \n     def total(self):"
+}

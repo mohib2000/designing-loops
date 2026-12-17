@@ -8,3 +8,9 @@ app/node_modules/
 evidence_stub/
 slides/*.pptx
 slides/_crops/
+
+# personal photo used for the on-screen character: never commit
+orchestrator/static/stage3d/assets/
+# screenshots that show the personal photo on the 3D character
+3d_research/v3_*
+3d_research/v4_*

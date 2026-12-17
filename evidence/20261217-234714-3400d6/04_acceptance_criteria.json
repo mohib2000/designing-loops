@@ -1,0 +1,12 @@
+{
+  "acceptance_criteria": [
+    "With a subtotal of Rs 1000, applying SAVE10 shows a discount of Rs 100 and a total of Rs 900.",
+    "With a subtotal of Rs 2000, applying SAVE10 shows a discount of Rs 200 and a total of Rs 1800.",
+    "With a subtotal of Rs 100, applying SAVE10 shows a discount of Rs 10 and a total of Rs 90.",
+    "The coupon code is matched case-insensitively, so 'save10' gives the same 10% discount.",
+    "If items are added or removed after the coupon is applied, the discount is recalculated as 10% of the new subtotal.",
+    "The total never goes below 0.",
+    "An invalid or empty coupon gives no discount.",
+    "The discount shown in the cart matches the discount applied to the order total at Place Order."
+  ]
+}

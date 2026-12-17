@@ -1,0 +1,10 @@
+{
+  "acceptance_criteria": [
+    "With a cart subtotal of Rs 1000, applying the 10% coupon (SAVE10) reduces the total by Rs 100.",
+    "With a cart subtotal of Rs 5000, applying the coupon reduces the total by Rs 500.",
+    "The discount shown in the cart equals 10% of the subtotal for any cart size.",
+    "With a small cart (e.g. Rs 50 subtotal), the discount is Rs 5, not a flat Rs 10.",
+    "The discount amount is consistent between the cart view and the order total at Place Order.",
+    "Removing items from the cart recalculates the discount as 10% of the new subtotal."
+  ]
+}

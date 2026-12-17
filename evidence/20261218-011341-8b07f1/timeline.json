@@ -1,0 +1,178 @@
+[
+  {
+    "stage": "report",
+    "status": "passed",
+    "summary": "Bug report received.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T20:13:41.534812+00:00"
+  },
+  {
+    "stage": "triage",
+    "status": "running",
+    "summary": "Reading the report and the codebase to classify it.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T20:13:41.534812+00:00"
+  },
+  {
+    "stage": "triage",
+    "status": "passed",
+    "summary": "Classified as 'bug' \u2014 likely area: cart coupon discount calculation (shop/cart.py discount, SAVE10)",
+    "attempt": null,
+    "duration_ms": 7972,
+    "ts": "2026-12-17T20:13:49.509161+00:00"
+  },
+  {
+    "stage": "acceptance_criteria",
+    "status": "passed",
+    "summary": "Acceptance criteria proposed by Triage (shown, not gated on approval):",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T20:13:49.509161+00:00"
+  },
+  {
+    "stage": "qa",
+    "status": "running",
+    "summary": "Writing a new, currently-failing test for the reported behavior.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T20:13:49.668840+00:00"
+  },
+  {
+    "stage": "qa",
+    "status": "passed",
+    "summary": "Wrote tests/test_coupon_percent.py \u2014 confirmed it FAILS before any fix.",
+    "attempt": null,
+    "duration_ms": 21820,
+    "ts": "2026-12-17T20:14:14.160319+00:00"
+  },
+  {
+    "stage": "planning",
+    "status": "running",
+    "summary": "Reading the failing test and the code to propose the smallest fix.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T20:14:14.162328+00:00"
+  },
+  {
+    "stage": "planning",
+    "status": "passed",
+    "summary": "Plan proposed.",
+    "attempt": null,
+    "duration_ms": 9524,
+    "ts": "2026-12-17T20:14:23.688007+00:00"
+  },
+  {
+    "stage": "coding",
+    "status": "running",
+    "summary": "Implementing the fix (attempt 1/3).",
+    "attempt": 1,
+    "duration_ms": null,
+    "ts": "2026-12-17T20:14:23.690044+00:00"
+  },
+  {
+    "stage": "coding",
+    "status": "passed",
+    "summary": "I changed `Cart.discount()` in `app/shop/cart.py` so SAVE10 returns 10% of the subtotal (`self.subtotal() * 0.10`) instead of the flat 10. I haven't run the tests.",
+    "attempt": 1,
+    "duration_ms": 5587,
+    "ts": "2026-12-17T20:14:29.337463+00:00"
+  },
+  {
+    "stage": "verify",
+    "status": "running",
+    "summary": "Running the full test suite (attempt 1/3).",
+    "attempt": 1,
+    "duration_ms": null,
+    "ts": "2026-12-17T20:14:29.338004+00:00"
+  },
+  {
+    "stage": "verify",
+    "status": "failed",
+    "summary": "Tests still failing.",
+    "attempt": 1,
+    "duration_ms": 32148,
+    "ts": "2026-12-17T20:15:01.486950+00:00"
+  },
+  {
+    "stage": "coding",
+    "status": "running",
+    "summary": "Implementing the fix (attempt 2/3).",
+    "attempt": 2,
+    "duration_ms": null,
+    "ts": "2026-12-17T20:15:01.490336+00:00"
+  },
+  {
+    "stage": "coding",
+    "status": "passed",
+    "summary": "I changed `Cart.discount()` in `shop/cart.py` so the SAVE10 discount comes back as a whole number when it is one (`10`, not `10.0`). The test asserts `Rs. 90</span>`, and the previous attempt rendered `Rs. 90.0`. I haven't run the tests after this edit.",
+    "attempt": 2,
+    "duration_ms": 10006,
+    "ts": "2026-12-17T20:15:11.588066+00:00"
+  },
+  {
+    "stage": "verify",
+    "status": "running",
+    "summary": "Running the full test suite (attempt 2/3).",
+    "attempt": 2,
+    "duration_ms": null,
+    "ts": "2026-12-17T20:15:11.592033+00:00"
+  },
+  {
+    "stage": "verify",
+    "status": "passed",
+    "summary": "All tests pass.",
+    "attempt": 2,
+    "duration_ms": 11998,
+    "ts": "2026-12-17T20:15:23.593157+00:00"
+  },
+  {
+    "stage": "acceptance_check",
+    "status": "running",
+    "summary": "Running the hidden acceptance suite the agents never saw.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T20:15:23.593157+00:00"
+  },
+  {
+    "stage": "acceptance_check",
+    "status": "passed",
+    "summary": "Independent check confirms the fix is real.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T20:15:45.183306+00:00"
+  },
+  {
+    "stage": "approve",
+    "status": "waiting_human",
+    "summary": "Waiting for a human to approve the diff before deploying.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T20:15:45.271946+00:00"
+  },
+  {
+    "stage": "approve",
+    "status": "passed",
+    "summary": "Approved by a human.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T20:15:58.904452+00:00"
+  },
+  {
+    "stage": "deploy",
+    "status": "running",
+    "summary": "Committing, merging, and restarting the app.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T20:15:58.905457+00:00"
+  },
+  {
+    "stage": "deploy",
+    "status": "passed",
+    "summary": "App restarted with the fix live.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T20:16:01.699996+00:00"
+  }
+]

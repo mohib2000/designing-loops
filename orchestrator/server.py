@@ -14,6 +14,7 @@ APP_DIR = PROJECT_ROOT / "app"
 EVIDENCE_ROOT = PROJECT_ROOT / ("evidence_stub" if __import__("os").environ.get("LOOP_STUB") else "evidence")
 
 app = Flask(__name__)
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0  # browsers revalidate static files, so page edits are never served stale
 app_process = AppProcess(APP_DIR, port=5000)
 
 _subscribers = {}  # case_id -> list[Queue]
