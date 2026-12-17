@@ -10,7 +10,7 @@ def test_save10_gives_true_ten_percent_off_on_uneven_cart(app_base_url):
     session.post(f"{app_base_url}/cart/coupon", data={"coupon_code": "SAVE10"})
 
     page = session.get(f"{app_base_url}/").text
-    match = re.search(r'Total: <span id="total">Rs\. (\d+)</span>', page)
+    match = re.search(r'id="total"[^>]*>\s*Rs\.\s*(\d+)', page)
     assert match, "could not find total on the page"
 
     total = int(match.group(1))

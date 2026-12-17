@@ -1,0 +1,10 @@
+{
+  "acceptance_criteria": [
+    "With Notebook, Pen Pack and Water Bottle in the cart, removing the first line leaves Pen Pack and Water Bottle.",
+    "After that, removing the first line again leaves only Water Bottle, not Pen Pack.",
+    "Removing the last or a middle line removes exactly the line whose Remove button was clicked.",
+    "After any sequence of removals, the cart lines shown match the server-side cart contents.",
+    "After any removal, the subtotal and total reflect only the remaining items.",
+    "Removing the only remaining item leaves an empty cart."
+  ]
+}

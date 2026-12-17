@@ -1,0 +1,12 @@
+{
+  "acceptance_criteria": [
+    "A visible language toggle button is present on both desktop and mobile viewports.",
+    "Selecting Urdu changes every label, button and message in the shop (products, cart, coupon box, Remove, Place Order, error and success messages) to Urdu.",
+    "In Urdu the page layout is right-to-left (html dir=rtl) and returns to left-to-right when switching back to English.",
+    "The selected language persists after a page refresh.",
+    "Cart totals are calculated correctly in both English and Urdu.",
+    "The coupon box applies valid coupons (e.g. SAVE10) and shows the correct discount and error messages in both languages.",
+    "The Remove button removes the correct cart line in both languages.",
+    "Place Order works in both languages."
+  ]
+}
