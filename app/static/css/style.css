@@ -1,0 +1,74 @@
+* { box-sizing: border-box; }
+
+body {
+    font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    margin: 0;
+    background: #f7f7f9;
+    color: #1a1a1a;
+}
+
+header {
+    background: #1a1a2e;
+    color: white;
+    padding: 1.2rem 2rem;
+}
+
+header h1 { margin: 0; font-size: 1.6rem; }
+
+.banner {
+    background: #d4f7dc;
+    color: #16652a;
+    padding: 0.8rem 2rem;
+    font-weight: 600;
+}
+
+main {
+    display: flex;
+    gap: 2rem;
+    padding: 2rem;
+    flex-wrap: wrap;
+}
+
+.products { flex: 2; min-width: 320px; }
+.cart { flex: 1; min-width: 320px; }
+
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 1rem;
+}
+
+.product-card {
+    background: white;
+    border-radius: 10px;
+    padding: 1rem;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    text-align: center;
+}
+
+.product-name { font-weight: 600; margin-bottom: 0.4rem; }
+.product-price { color: #555; margin-bottom: 0.8rem; }
+
+button {
+    cursor: pointer;
+    border: none;
+    border-radius: 6px;
+    padding: 0.5rem 1rem;
+    font-size: 0.95rem;
+}
+
+.add-btn { background: #2b6cb0; color: white; width: 100%; }
+.remove-btn { background: #e53e3e; color: white; }
+.place-order-btn { background: #16652a; color: white; width: 100%; margin-top: 1rem; padding: 0.8rem; font-size: 1.05rem; }
+.place-order-btn:disabled { background: #9ca3af; cursor: not-allowed; }
+
+table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
+th, td { padding: 0.6rem; text-align: left; border-bottom: 1px solid #eee; }
+
+.coupon-form { display: flex; gap: 0.5rem; margin: 1rem 0; }
+.coupon-form input { flex: 1; padding: 0.5rem; border: 1px solid #ccc; border-radius: 6px; }
+.coupon-form button { background: #4a5568; color: white; }
+
+.totals { background: white; padding: 1rem; border-radius: 8px; }
+.totals div { padding: 0.2rem 0; }
+.grand-total { font-weight: 700; font-size: 1.1rem; }
