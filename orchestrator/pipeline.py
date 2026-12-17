@@ -297,7 +297,7 @@ def _pipeline_body(ctx, report_text, screenshot_path):
 
     # ---- Independent acceptance check ----
     ctx.record("acceptance_check", "running", "Running the hidden acceptance suite the agents never saw.")
-    acc_passed, acc_report = run_acceptance_suite(APP_DIR)
+    acc_passed, acc_report = run_acceptance_suite(APP_DIR, f"{report_text} {likely_area} {criteria_text}")
     ctx.record(
         "acceptance_check", "passed" if acc_passed else "failed",
         "Independent check confirms the fix is real." if acc_passed else "Independent check did not confirm the fix.",

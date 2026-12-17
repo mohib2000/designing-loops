@@ -1,6 +1,7 @@
 """Runs the independent, agent-invisible acceptance suite against a throwaway
 instance of the app as it currently sits on disk (before commit), to prove a
 fix is real and not just fitted to the tests the agents could see."""
+import json
 import os
 import socket
 import subprocess
@@ -29,12 +30,23 @@ def _wait_until_up(url, timeout=10):
     return False
 
 
-def run_acceptance_suite(app_dir):
-    """Runs each acceptance test file against its own fresh app instance.
-    Returns (all_passed: bool, report: str)."""
+def _relevant(test_name, context_text, manifest):
+    keywords = manifest.get(test_name, [])
+    text = context_text.lower()
+    return any(k.lower() in text for k in keywords)
+
+
+def run_acceptance_suite(app_dir, context_text=""):
+    """Runs each hidden acceptance file against its own fresh app instance.
+    Only files whose manifest keywords match this case gate the result; the
+    others are still run and reported (e.g. the other planted bug).
+    Returns (gating_passed: bool, report: str)."""
+    manifest_path = ACCEPTANCE_DIR / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
     test_files = sorted(ACCEPTANCE_DIR.glob("test_*.py"))
     reports = []
     all_passed = True
+    gating_count = 0
 
     for test_file in test_files:
         port = _free_port()
@@ -62,7 +74,8 @@ def run_acceptance_suite(app_dir):
                     f"{test_file.name}: FAILED to start app instance for acceptance check "
                     f"(returncode={proc.returncode})\n{startup_output[-1000:]}"
                 )
-                all_passed = False
+                if _relevant(test_file.name, context_text, manifest):
+                    all_passed = False
                 continue
 
             env = os.environ.copy()
@@ -76,8 +89,12 @@ def run_acceptance_suite(app_dir):
                 timeout=60,
             )
             passed = result.returncode == 0
-            all_passed = all_passed and passed
-            reports.append(f"{test_file.name}: {'PASSED' if passed else 'FAILED'}\n{result.stdout[-2000:]}")
+            gating = _relevant(test_file.name, context_text, manifest)
+            if gating:
+                gating_count += 1
+                all_passed = all_passed and passed
+            label = ("PASSED" if passed else "FAILED") + (" [gating]" if gating else " [not related to this case - informational]")
+            reports.append(f"{test_file.name}: {label}\n{result.stdout[-2000:]}")
         finally:
             proc.terminate()
             try:
@@ -85,4 +102,6 @@ def run_acceptance_suite(app_dir):
             except subprocess.TimeoutExpired:
                 proc.kill()
 
+    if gating_count == 0:
+        reports.insert(0, "No hidden acceptance test is relevant to this case; nothing gated.")
     return all_passed, "\n\n".join(reports)

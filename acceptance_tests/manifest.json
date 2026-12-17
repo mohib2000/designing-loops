@@ -1,0 +1,4 @@
+{
+  "test_coupon_acceptance.py": ["coupon", "discount", "save10", "10%", "percent"],
+  "test_remove_acceptance.py": ["remove", "wrong item", "delete"]
+}

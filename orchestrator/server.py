@@ -110,5 +110,10 @@ def reject(case_id):
 
 
 if __name__ == "__main__":
+    import os
+    if os.environ.get("LOOP_STUB"):
+        import dev_stub
+        dev_stub.install()
+        print("*** STUB AGENTS ENABLED (no real Claude calls) ***")
     app_process.start()
     app.run(port=5050, debug=False)
