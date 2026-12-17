@@ -7,17 +7,16 @@
 </head>
 <body>
     <header>
-        <h1 data-i18n="title">Mini Shop</h1>
-        <button type="button" id="lang-toggle" class="lang-toggle">اردو</button>
+        <h1>Mini Shop</h1>
     </header>
 
     {% if order_placed %}
-    <div class="banner" id="order-banner" data-i18n="banner">Order placed! Thank you for shopping with us.</div>
+    <div class="banner" id="order-banner">Order placed! Thank you for shopping with us.</div>
     {% endif %}
 
     <main>
         <section class="products">
-            <h2 data-i18n="products">Products</h2>
+            <h2>Products</h2>
             <div class="product-grid">
                 {% for product in products %}
                 <div class="product-card" data-product-id="{{ product.id }}">
@@ -25,7 +24,7 @@
                     <div class="product-price">Rs. {{ product.price }}</div>
                     <form method="post" action="{{ url_for('cart_add') }}">
                         <input type="hidden" name="product_id" value="{{ product.id }}">
-                        <button type="submit" class="add-btn" data-i18n="add">Add to Cart</button>
+                        <button type="submit" class="add-btn">Add to Cart</button>
                     </form>
                 </div>
                 {% endfor %}
@@ -33,10 +32,10 @@
         </section>
 
         <section class="cart">
-            <h2 data-i18n="cart">Cart</h2>
+            <h2>Cart</h2>
             <table id="cart-table">
                 <thead>
-                    <tr><th data-i18n="item">Item</th><th data-i18n="price">Price</th><th data-i18n="qty">Qty</th><th data-i18n="line_total">Line Total</th><th></th></tr>
+                    <tr><th>Item</th><th>Price</th><th>Qty</th><th>Line Total</th><th></th></tr>
                 </thead>
                 <tbody id="cart-body">
                     {% for line in cart %}
@@ -45,27 +44,27 @@
                         <td class="line-price">Rs. {{ line.price }}</td>
                         <td class="line-qty">{{ line.qty }}</td>
                         <td class="line-total">Rs. {{ line.price * line.qty }}</td>
-                        <td><button class="remove-btn" data-i18n="remove" data-index="{{ loop.index0 }}">Remove</button></td>
+                        <td><button class="remove-btn" data-index="{{ loop.index0 }}">Remove</button></td>
                     </tr>
                     {% else %}
-                    <tr id="empty-row"><td colspan="5" data-i18n="empty">Your cart is empty.</td></tr>
+                    <tr id="empty-row"><td colspan="5">Your cart is empty.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
 
             <form method="post" action="{{ url_for('cart_coupon') }}" class="coupon-form">
-                <input type="text" name="coupon_code" placeholder="Coupon code" data-i18n-placeholder="coupon" value="{{ coupon_code or '' }}">
-                <button type="submit" data-i18n="apply">Apply</button>
+                <input type="text" name="coupon_code" placeholder="Coupon code" value="{{ coupon_code or '' }}">
+                <button type="submit">Apply</button>
             </form>
 
             <div class="totals">
-                <div><span data-i18n="subtotal">Subtotal:</span> <span id="subtotal">Rs. {{ subtotal }}</span></div>
-                <div><span data-i18n="discount">Discount:</span> <span id="discount">Rs. {{ "%g"|format(discount) }}</span></div>
-                <div class="grand-total"><span data-i18n="total">Total:</span> <span id="total">Rs. {{ "%g"|format(total) }}</span></div>
+                <div>Subtotal: <span id="subtotal">Rs. {{ subtotal }}</span></div>
+                <div>Discount: <span id="discount">Rs. {{ discount }}</span></div>
+                <div class="grand-total">Total: <span id="total">Rs. {{ total }}</span></div>
             </div>
 
             <form method="post" action="{{ url_for('place_order') }}">
-                <button type="submit" class="place-order-btn" data-i18n="place" {% if not cart %}disabled{% endif %}>Place Order</button>
+                <button type="submit" class="place-order-btn" {% if not cart %}disabled{% endif %}>Place Order</button>
             </form>
         </section>
     </main>
