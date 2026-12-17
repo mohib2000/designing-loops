@@ -420,7 +420,7 @@ def build_main():
         x = 0.6 + i * 2.47
         shape(s, x, 1.95, 2.3, 3.3, WHITE, BORDER)
         pill(s, x + 0.15, 2.1, d, c, 2.0)
-        tb(s, x + 0.12, 2.6, 2.06, 0.5, who, 16, True, c, space=0)
+        tb(s, x + 0.12, 2.6, 2.06, 0.5, who, 14, True, c, space=0)
         tb(s, x + 0.12, 3.15, 2.06, 2.1, what, 13, False, SLATE)
     shape(s, 0.6, 5.45, 12.15, 0.8, TINT[INDIGO], None)
     tb(s, 0.85, 5.45, 11.7, 0.8, "Boris Cherny, who created Claude Code, is reported to say that loops now prompt Claude and his job is writing loops (as reported by The Pragmatic Engineer, Jul 2026).", 15, False, NAVY, anchor=MSO_ANCHOR.MIDDLE)
