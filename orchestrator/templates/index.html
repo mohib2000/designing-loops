@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Designing Loops — Live Agent Loop</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <header>
+        <h1>Designing Loops</h1>
+        <div class="subtitle">A live loop of Claude Code agents fixing the shop app below</div>
+    </header>
+
+    <section class="flow-section">
+        <div class="flow-row" id="flow-row">
+            <div class="node" data-stage="report"><span class="node-label">Report</span></div>
+            <div class="arrow"></div>
+            <div class="node" data-stage="triage"><span class="node-label">Triage</span></div>
+            <div class="arrow"></div>
+            <div class="node" data-stage="qa"><span class="node-label">QA</span></div>
+            <div class="arrow"></div>
+            <div class="node" data-stage="planning"><span class="node-label">Planning</span></div>
+            <div class="arrow"></div>
+            <div class="node" data-stage="coding"><span class="node-label">Coding</span></div>
+            <div class="arrow"></div>
+            <div class="node" data-stage="verify"><span class="node-label">Verify</span></div>
+            <div class="arrow"></div>
+            <div class="node" data-stage="approve"><span class="node-label">Approve</span></div>
+            <div class="arrow"></div>
+            <div class="node" data-stage="deploy"><span class="node-label">Deploy</span></div>
+        </div>
+        <div class="branch-row">
+            <div class="branch" data-stage="needs_human">needs human <span class="branch-sub">(from Triage)</span></div>
+            <div class="branch" data-stage="retry">↻ retry <span class="attempt-badge" id="attempt-badge"></span> <span class="branch-sub">(Verify → Coding)</span></div>
+        </div>
+        <div id="now-line">Waiting for a report…</div>
+    </section>
+
+    <section class="main-grid">
+        <div class="left-col">
+            <div class="card report-card">
+                <h2>Report a bug or request a feature</h2>
+                <form id="report-form">
+                    <textarea id="report-text" rows="4" placeholder="Plain English — e.g. 'The 10% off coupon only takes Rs 10 off a big cart, not 10%.'"></textarea>
+                    <input type="file" id="report-screenshot" accept="image/*">
+                    <button type="submit" id="submit-btn">Submit report</button>
+                </form>
+            </div>
+
+            <div class="card approval-card" id="approval-card" style="display:none;">
+                <h2>Approval needed</h2>
+                <p>A human must approve this diff before it's committed and deployed.</p>
+                <pre id="approval-diff"></pre>
+                <div class="approval-buttons">
+                    <button id="approve-btn" class="approve">Approve</button>
+                    <button id="reject-btn" class="reject">Reject</button>
+                </div>
+            </div>
+
+            <div class="card replay-card">
+                <h2>Replay a past run</h2>
+                <select id="replay-select"><option value="">— pick a case —</option></select>
+                <button id="replay-btn">Load replay</button>
+            </div>
+
+            <div class="card shop-card">
+                <h2>Live app</h2>
+                <a href="{{ shop_url }}" target="_blank">{{ shop_url }}</a>
+            </div>
+        </div>
+
+        <div class="right-col">
+            <div id="stage-cards"></div>
+        </div>
+    </section>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
