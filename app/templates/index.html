@@ -59,8 +59,8 @@
 
             <div class="totals">
                 <div>Subtotal: <span id="subtotal">Rs. {{ subtotal }}</span></div>
-                <div>Discount: <span id="discount">Rs. {{ discount }}</span></div>
-                <div class="grand-total">Total: <span id="total">Rs. {{ total }}</span></div>
+                <div>Discount: <span id="discount">Rs. {{ "%g"|format(discount) }}</span></div>
+                <div class="grand-total">Total: <span id="total">Rs. {{ "%g"|format(total) }}</span></div>
             </div>
 
             <form method="post" action="{{ url_for('place_order') }}">
