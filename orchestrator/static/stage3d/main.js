@@ -238,7 +238,8 @@ if (Q.get('only')) {
 renderer.setAnimationLoop(frame);
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 if (Q.has('nohud')) document.body.classList.add('nohud');
-addEventListener('keydown', (e) => { if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('nohud'); });
+const typing = () => /^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable;
+addEventListener('keydown', (e) => { if (typing() || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('nohud'); });
 
 // ------------------------------------------------------------------ live wiring to the orchestrator
 let source = null, currentCase = null;
@@ -277,6 +278,6 @@ if (Q.get('demo')) { resetRun(); demoEvents().forEach(enqueue); if (Q.get('auto'
 window.Stage3D = { setFocus, stations, hero, enqueue, applyEvent };
 
 $('ctl').onclick = () => { const p = $('panel'); p.style.display = p.style.display === 'none' ? 'block' : 'none'; };
-addEventListener('keydown', (e) => { if ((e.key === 'c' || e.key === 'C') && document.activeElement.tagName !== 'TEXTAREA') $('ctl').click(); });
+addEventListener('keydown', (e) => { if (typing() || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'c' || e.key === 'C') $('ctl').click(); });
 
 if (Q.get('replay')) setTimeout(() => $('replay').onclick(), 1500);
