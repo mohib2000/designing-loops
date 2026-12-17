@@ -1,0 +1,26 @@
+[
+  {
+    "stage": "report",
+    "status": "passed",
+    "summary": "Bug report received.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T13:11:27.454509+00:00"
+  },
+  {
+    "stage": "triage",
+    "status": "running",
+    "summary": "Reading the report and the codebase to classify it.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T13:11:27.454509+00:00"
+  },
+  {
+    "stage": "triage",
+    "status": "failed",
+    "summary": "Triage stage errored: None",
+    "attempt": null,
+    "duration_ms": 7418,
+    "ts": "2026-12-17T13:11:34.872594+00:00"
+  }
+]

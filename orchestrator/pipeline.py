@@ -154,8 +154,12 @@ def _pipeline_body(ctx, report_text, screenshot_path):
     )
 
     # ---- Git branch for this case ----
+    # All git commands run from PROJECT_ROOT (not APP_DIR): git's relative-path
+    # display for `status --porcelain` is not reliably cwd-relative across
+    # branch checkouts, so we always reason in root-relative paths ("app/...")
+    # instead of fighting that.
     branch = f"case/{ctx.case_id}"
-    git_ops.create_branch(APP_DIR, branch)
+    git_ops.create_branch(PROJECT_ROOT, branch)
 
     criteria_text = "\n".join(f"- {c}" for c in acceptance_criteria) or "(none proposed)"
 
@@ -171,12 +175,13 @@ def _pipeline_body(ctx, report_text, screenshot_path):
     qa_run = claude_runner.run_agent("qa", qa_prompt, APP_DIR)
     duration_ms = int((time.time() - t0) * 1000)
 
-    changed = git_ops.changed_files_with_status(APP_DIR)
-    violations = [p for status, p in changed if not (status.strip() == "??" and p.startswith("tests/"))]
+    changed = git_ops.changed_files_with_status(PROJECT_ROOT)
+    app_changed = [(status, p) for status, p in changed if p.startswith("app/")]
+    violations = [p for status, p in app_changed if not (status.strip() == "??" and p.startswith("app/tests/"))]
     if violations:
-        git_ops.discard_changes(APP_DIR, violations)
+        git_ops.discard_changes(PROJECT_ROOT, violations)
 
-    new_test_files = [p for status, p in changed if status.strip() == "??" and p.startswith("tests/")]
+    new_test_files = [p[len("app/"):] for status, p in app_changed if status.strip() == "??" and p.startswith("app/tests/")]
 
     if qa_run.is_error or not new_test_files:
         reason = qa_run.error_message or "QA did not create any new test file under tests/."
@@ -201,7 +206,7 @@ def _pipeline_body(ctx, report_text, screenshot_path):
         ctx.emit({"stage": "done", "status": "failed", "summary": "QA test did not reproduce the bug", "ts": now()})
         return
 
-    git_ops.stage_and_commit(APP_DIR, f"Add failing test(s) for case {ctx.case_id}")
+    git_ops.stage_and_commit(PROJECT_ROOT, f"Add failing test(s) for case {ctx.case_id}", pathspec="app")
     ctx.record(
         "qa", "passed",
         f"Wrote {', '.join(new_test_files)} — confirmed it FAILS before any fix.",
@@ -248,10 +253,10 @@ def _pipeline_body(ctx, report_text, screenshot_path):
         coding_run = claude_runner.run_agent("coding", coding_prompt, APP_DIR)
         duration_ms = int((time.time() - t0) * 1000)
 
-        changed = git_ops.changed_files_with_status(APP_DIR)
-        test_violations = [p for _, p in changed if p.startswith("tests/")]
+        changed = git_ops.changed_files_with_status(PROJECT_ROOT)
+        test_violations = [p for _, p in changed if p.startswith("app/tests/")]
         if test_violations:
-            git_ops.discard_changes(APP_DIR, test_violations)
+            git_ops.discard_changes(PROJECT_ROOT, test_violations)
 
         evidence = coding_run.to_evidence()
         evidence["test_violations_reverted"] = test_violations
@@ -303,7 +308,7 @@ def _pipeline_body(ctx, report_text, screenshot_path):
         return
 
     # ---- Human approval ----
-    diff = git_ops.diff_patch(APP_DIR)
+    diff = git_ops.diff_patch(PROJECT_ROOT, pathspec="app")
     event = threading.Event()
     state = {"decision": None}
     _approvals[ctx.case_id] = (event, state)
@@ -321,8 +326,8 @@ def _pipeline_body(ctx, report_text, screenshot_path):
 
     # ---- Deploy ----
     ctx.record("deploy", "running", "Committing, merging, and restarting the app.")
-    git_ops.stage_and_commit(APP_DIR, f"Fix for case {ctx.case_id}: {likely_area or classification}")
-    git_ops.merge_into(APP_DIR, branch)
+    git_ops.stage_and_commit(PROJECT_ROOT, f"Fix for case {ctx.case_id}: {likely_area or classification}", pathspec="app")
+    git_ops.merge_into(PROJECT_ROOT, branch)
     ctx.app_process.restart()
     ctx.record("deploy", "passed", "App restarted with the fix live.")
     ctx.emit({"stage": "done", "status": "fixed", "summary": "Fix deployed.", "ts": now()})

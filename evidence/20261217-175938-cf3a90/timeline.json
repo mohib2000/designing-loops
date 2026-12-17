@@ -1,0 +1,26 @@
+[
+  {
+    "stage": "report",
+    "status": "passed",
+    "summary": "Bug report received.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T12:59:38.858331+00:00"
+  },
+  {
+    "stage": "triage",
+    "status": "running",
+    "summary": "Reading the report and the codebase to classify it.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T12:59:38.859338+00:00"
+  },
+  {
+    "stage": "error",
+    "status": "failed",
+    "summary": "Orchestrator error: [WinError 2] The system cannot find the file specified",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T12:59:39.634011+00:00"
+  }
+]

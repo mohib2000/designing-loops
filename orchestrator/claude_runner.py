@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import time
 from dataclasses import dataclass, field
@@ -10,6 +11,8 @@ from pathlib import Path
 ORCH_DIR = Path(__file__).resolve().parent
 AGENTS_DIR = ORCH_DIR / ".claude" / "agents"
 ENV_FILE = ORCH_DIR / ".env"
+
+CLAUDE_EXE = shutil.which("claude") or "claude"
 
 
 def load_env():
@@ -145,7 +148,7 @@ def run_agent(agent_name, prompt, cwd, json_schema=None, extra_timeout=0):
     spec = load_agent(agent_name)
     env = load_env()
     cmd = [
-        "claude", "-p", prompt,
+        CLAUDE_EXE, "-p",
         "--output-format", "stream-json",
         "--verbose",
         "--permission-mode", "bypassPermissions",
@@ -165,7 +168,7 @@ def run_agent(agent_name, prompt, cwd, json_schema=None, extra_timeout=0):
     start = time.time()
     try:
         proc = subprocess.run(
-            cmd, cwd=str(cwd), env=env, capture_output=True, text=True,
+            cmd, cwd=str(cwd), env=env, input=prompt, capture_output=True, text=True,
             timeout=timeout_sec, encoding="utf-8", errors="replace",
         )
     except subprocess.TimeoutExpired:

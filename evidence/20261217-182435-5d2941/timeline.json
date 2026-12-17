@@ -1,0 +1,50 @@
+[
+  {
+    "stage": "report",
+    "status": "passed",
+    "summary": "Bug report received.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T13:24:35.965813+00:00"
+  },
+  {
+    "stage": "triage",
+    "status": "running",
+    "summary": "Reading the report and the codebase to classify it.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T13:24:35.968419+00:00"
+  },
+  {
+    "stage": "triage",
+    "status": "passed",
+    "summary": "Classified as 'bug' \u2014 likely area: cart coupon discount calculation (SAVE10 in shop/cart.py discount())",
+    "attempt": null,
+    "duration_ms": 9163,
+    "ts": "2026-12-17T13:24:45.131423+00:00"
+  },
+  {
+    "stage": "acceptance_criteria",
+    "status": "passed",
+    "summary": "Acceptance criteria proposed by Triage (shown, not gated on approval):",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T13:24:45.131423+00:00"
+  },
+  {
+    "stage": "qa",
+    "status": "running",
+    "summary": "Writing a new, currently-failing test for the reported behavior.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T13:24:45.259529+00:00"
+  },
+  {
+    "stage": "qa",
+    "status": "failed",
+    "summary": "QA did not create any new test file under tests/.",
+    "attempt": null,
+    "duration_ms": 25166,
+    "ts": "2026-12-17T13:25:10.976143+00:00"
+  }
+]

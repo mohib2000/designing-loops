@@ -62,8 +62,8 @@ def discard_changes(repo, paths=None):
         _run(["clean", "-fd"], repo)
 
 
-def stage_and_commit(repo, message, author_name="Designing Loops", author_email="loop@example.local"):
-    _run(["add", "-A", "--", "."], repo)
+def stage_and_commit(repo, message, pathspec=".", author_name="Designing Loops", author_email="loop@example.local"):
+    _run(["add", "-A", "--", pathspec], repo)
     code, out, err = _run(
         ["-c", f"user.name={author_name}", "-c", f"user.email={author_email}", "commit", "-m", message],
         repo,
@@ -77,6 +77,6 @@ def merge_into(repo, branch, target="main"):
     return code == 0, out or err
 
 
-def diff_patch(repo):
-    _, out, _ = _run(["diff", "HEAD"], repo)
+def diff_patch(repo, pathspec="."):
+    _, out, _ = _run(["diff", "HEAD", "--", pathspec], repo)
     return out
