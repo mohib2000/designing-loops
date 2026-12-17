@@ -44,3 +44,10 @@ Each stage is a Claude Code subagent defined in its own file under
 `orchestrator/.claude/agents/`, with its own prompt and the smallest set of
 tools it's allowed to use. Agents only ever touch `app/`, on a git branch;
 the coding agent is never allowed to edit tests.
+
+
+## Status
+
+All four demo cases have been run with real agents; the saved evidence is in `evidence/`
+(failed and debugging runs are kept, labeled, in `evidence/_debug_runs/`).
+See `RUNBOOK.md` for setup, the one-command reset and the fallback plan.

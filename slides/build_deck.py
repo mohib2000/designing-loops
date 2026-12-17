@@ -382,7 +382,7 @@ def summary_slide(key, title, takeaway, notes=""):
 
 
 summary_slide("remove", "Case 2: the wrong item disappears", "Bug lives in the browser code, not the server. Only the hidden test clicks twice and reloads.")
-summary_slide("urdu", "Case 3: add an Urdu language toggle", "Features are harder than bugs. Translation wording still needs a native speaker.")
+summary_slide("urdu", "Case 3: add an Urdu language toggle", "Features take longer than bugs. Product names stayed English and the Urdu wording needs a native speaker.")
 summary_slide("cluttered", "Case 4: “the page looks cluttered”", "The right answer was to stop. Nothing was changed, no branch was created.")
 
 # ---- honest slides
@@ -390,7 +390,7 @@ s = slide("What went wrong while building this", kicker="Honesty slide",
           notes="Say these out loud. They are the most useful part of the talk for anyone who wants to try this.")
 w = [("Same task, different result", "We ran the coupon case twice. Run one needed a retry (a decimal where tests wanted whole rupees). Run two passed first time."),
      ("My own shortcut broke the rule", "I ran a careless git command that put a fix on main without approval. The guard rails only protect what goes through them."),
-     ("Matching tests to cases is fragile", "Keyword matching on agent text gated the wrong hidden test. Now it uses the user's own words only."),
+     ("Hidden tests can be wrong too", "My coupon check matched exact page markup, so it rejected a correct Urdu change. I rewrote it to read only the total's value."),
      ("Plumbing ate most of the time", "Windows path, quoting and environment bugs, not the AI. A fake-agent mode now tests the plumbing in a minute.")]
 for i, (h, b) in enumerate(w):
     card(s, 0.6 + (i % 2) * 6.15, 1.8 + (i // 2) * 2.6, 5.95, 2.4, h, b, RED if i < 2 else AMBER, 16)

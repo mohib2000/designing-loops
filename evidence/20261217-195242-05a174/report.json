@@ -1,0 +1,6 @@
+{
+  "case_id": "20261217-195242-05a174",
+  "text": "Please add an Urdu language option to the shop. Acceptance criteria: (1) a clearly visible language toggle button on both desktop and mobile layouts; (2) when Urdu is selected every label, button and message in the shop switches to Urdu; (3) the layout flips to right-to-left in Urdu; (4) the chosen language is remembered after refreshing the page; (5) cart totals, the coupon box and Remove all keep working in both languages.",
+  "screenshot": null,
+  "ts": "2026-12-17T14:52:42.570584+00:00"
+}
