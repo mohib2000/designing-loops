@@ -259,7 +259,8 @@ def build_main():
     s = slide(dark=True, notes="Open with a show of hands: who has typed a long prompt, got a wrong answer, and typed it again? That cycle is today's problem.")
     tb(s, 0.8, 1.9, 11.7, 2.4, ["Stop prompting.", "Start designing loops."], 58, True, WHITE, space=0)
     tb(s, 0.8, 4.5, 11.7, 0.9, "How we built a team of AI agents that fixes a bug, and how you can build your own", 24, False, "FDF2F8")
-    tb(s, 0.8, 6.4, 11, 0.5, "Syed Mohib Ali Kazmi   |   Xavor Open House", 18, True, WHITE)
+    tb(s, 0.8, 6.2, 11.7, 0.5, "Mohib Kazmi and Team: Artificial Intelligence", 22, True, WHITE)
+    tb(s, 0.8, 6.75, 11.7, 0.4, "Xavor Open House", 16, False, "FDF2F8")
 
     s = slide("Prompting is a chat. Real work needs a process", "The problem", kcolor=CORAL,
               notes="Prompting depends on the person watching. It does not scale, is not repeatable, and nobody can audit it afterwards.")
@@ -276,6 +277,24 @@ def build_main():
                                    ("Do", "QA writes a test that must fail. Coding edits the app.", CORAL),
                                    ("Check and decide", "Verify runs every test. A person approves the diff.", GREEN)]):
         card(s, 0.6 + i * 4.1, 4.2, 3.95, 2.3, h, b, c, 17)
+
+    s = slide("You already run this loop, by hand", "The analogy", kcolor=VIOLET,
+              notes="Every developer using Claude Code does this loop manually: describe, ask, read, run the tests, paste the failure back, review, commit. Designing a loop means writing that routine down once, so it runs the same way every time, with guard rails, and without you sitting there.")
+    tb(s, 0.6, 1.7, 5.4, 0.4, "YOU + CLAUDE CODE, BY HAND", 14, True, CORAL)
+    tb(s, 7.3, 1.7, 5.4, 0.4, "A DESIGNED LOOP", 14, True, GREEN)
+    pairs = [("You describe the problem", "Triage reads the report", VIOLET),
+             ("You decide how you will know it is fixed", "QA writes a test that must fail", TEAL),
+             ("You ask for an approach first", "Planning proposes a minimal change", AMBER),
+             ("Claude edits the code", "Coding edits the code", CORAL),
+             ("You run the tests, paste failures back", "Verify runs them and retries for you", GREEN),
+             ("You read the diff, then commit", "A human approves, the loop deploys", PINK)]
+    for i, (l, r, c) in enumerate(pairs):
+        y = 2.15 + i * 0.78
+        shape(s, 0.6, y, 5.5, 0.66, WHITE, BORDER)
+        tb(s, 0.8, y, 5.2, 0.66, l, 16, False, SLATE, anchor=MSO_ANCHOR.MIDDLE, space=0)
+        arrow(s, 6.2, y + 0.33, 7.2, y + 0.33, "94A3B8", 2.5)
+        shape(s, 7.3, y, 5.45, 0.66, c, None)
+        tb(s, 7.5, y, 5.1, 0.66, r, 16, True, WHITE, anchor=MSO_ANCHOR.MIDDLE, space=0)
 
     s = slide("Live demo: the coupon bug", "Watch this", kcolor=PINK,
               notes="Switch to the live page and paste the report. Talk over the flowchart while it runs (two to five minutes). If the live run stalls, use the Replay dropdown on the page.")
@@ -313,6 +332,44 @@ def build_main():
     card(s, 8.1, 3.55, 4.65, 1.5, "Below = the job", "Role in plain words, what is untrusted, what to return.", TEAL, 14, hsize=17)
     card(s, 8.1, 5.2, 4.65, 1.6, "Want a new role?", "Copy a file, change the tools and the instructions. That is all.", CORAL, 15, hsize=18)
 
+    s = slide("We wrote prompts and rules, not an AI", "Build it yourself", kcolor=TEAL,
+              notes="This is the key message. The intelligence is Claude Code, unchanged. We did not train anything or write AI code. We wrote four short job descriptions, decided which tools each role gets, and wrote plain Python to run the steps in order and enforce the rules. It is the same thing developers already do with Claude Code, written down once.")
+    for i, (big, label, sub, c) in enumerate([
+            ("4", "short text files", "One per agent, 31 to 47 lines each: a job description plus settings.", VIOLET),
+            ("0", "lines of AI code", "Claude Code is the engine, used as it comes. We did not change or train it.", GREEN),
+            ("~930", "lines of Python glue", "Runs the stages in order, checks the rules, saves the evidence.", INDIGO)]):
+        x = 0.6 + i * 4.1
+        shape(s, x, 1.9, 3.95, 2.5, WHITE, BORDER)
+        tb(s, x, 2.0, 3.95, 1.1, big, 60, True, c, PP_ALIGN.CENTER, space=0)
+        tb(s, x + 0.2, 3.05, 3.55, 0.45, label, 19, True, NAVY, PP_ALIGN.CENTER, space=0)
+        tb(s, x + 0.25, 3.5, 3.45, 0.9, sub, 14, False, SLATE, PP_ALIGN.CENTER)
+    tb(s, 0.6, 4.65, 12, 0.4, "What we actually defined", 18, True, NAVY)
+    for i, (h, b, c) in enumerate([("A job description", "The prompt: who you are, what to return, what is untrusted.", CORAL),
+                                   ("Permissions", "Which tools each role may use. A reviewer cannot edit.", AMBER),
+                                   ("Rules and checks", "Order of stages, retry limit, tests, human approval.", GREEN)]):
+        card(s, 0.6 + i * 4.1, 5.1, 3.95, 1.9, h, b, c, 15, hsize=17)
+
+    s = slide("One stage, step by step", "Build it yourself", kcolor=TEAL,
+              notes="This is the technical heart. The same six steps run for Triage, QA, Planning and Coding. Only the prompt file and the tool list change. If the check fails, the output goes back in and it tries again, up to three times, then a human takes over.")
+    steps6 = [("1", "Fill the template", "Report and criteria go in as data", SKY),
+              ("2", "Launch Claude Code", "claude -p with tools, budget, folder", VIOLET),
+              ("3", "Read the events", "Files read, commands run, answer", TEAL),
+              ("4", "Check the rules", "Out-of-scope edits are reverted", AMBER),
+              ("5", "Run the check", "Tests, then hidden tests", GREEN),
+              ("6", "Save the evidence", "Update the page, move on", PINK)]
+    for i, (n, h, b, c) in enumerate(steps6):
+        x = 0.6 + i * 2.07
+        shape(s, x, 2.2, 1.85, 2.6, WHITE, BORDER)
+        badge(s, x + 0.65, 2.35, n, c, 0.55, 20)
+        tb(s, x + 0.08, 3.05, 1.7, 0.7, h, 16, True, c, PP_ALIGN.CENTER, space=0)
+        tb(s, x + 0.1, 3.75, 1.65, 1.0, b, 13, False, SLATE, PP_ALIGN.CENTER)
+        if i < 5:
+            arrow(s, x + 1.87, 3.5, x + 2.05, 3.5, "94A3B8", 2.5)
+    shape(s, 6.9, 5.05, 5.3, 0.5, TINT[AMBER], AMBER, radius=0.5, lw=1.5)
+    tb(s, 6.9, 5.05, 5.3, 0.5, "Check failed? Send the output back to step 1 (max 3)", 14, True, "92400E", PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space=0)
+    arrow(s, 9.55, 4.82, 9.55, 5.03, "F59E0B", 2.5)
+    tb(s, 0.6, 5.85, 12.1, 1.0, "The same six steps run for Triage, QA, Planning and Coding. Only the prompt file and the tool list change.", 20, True, NAVY)
+
     s = slide("How the orchestrator runs one agent", "Build it yourself", kcolor=TEAL,
               notes="Everything important is a flag. The tools list is the real enforcement: an agent without Bash cannot run a command no matter what the prompt says.")
     cmd = ('claude -p  --output-format stream-json\n'
@@ -341,6 +398,34 @@ def build_main():
     cols = [INDIGO, VIOLET, TEAL, CORAL, AMBER, GREEN]
     for i, (h, b) in enumerate(items):
         card(s, 0.6 + (i % 3) * 4.1, 1.9 + (i // 3) * 2.55, 3.95, 2.35, h, b, cols[i], 16, num=i + 1, hsize=17)
+
+    s = slide("What designing the loop buys you", "Why bother", kcolor=GREEN,
+              notes="Be honest: we did not measure time saved. These are properties of the design, not benchmark results. And the loop does not replace judgment: case 4 shows where it stops.")
+    for i, (h, b, c) in enumerate([("Repeatable", "Same steps, same checks, every time, whoever is watching.", INDIGO),
+                                   ("Safe by construction", "Rules are enforced by code, so a bad prompt cannot skip them.", GREEN),
+                                   ("Auditable", "Every prompt, output and decision is saved and can be replayed.", TEAL),
+                                   ("Runs without you", "Starts from a report. You step in only where you chose to.", VIOLET)]):
+        card(s, 0.6 + (i % 2) * 6.15, 1.9 + (i // 2) * 2.1, 5.95, 1.9, h, b, c, 16, hsize=19)
+    shape(s, 0.6, 6.15, 12.15, 0.95, TINT[AMBER], None)
+    tb(s, 0.85, 6.15, 11.7, 0.95, "It does not replace judgment. Deciding what \u201cdone\u201d means, and taste, still need a person (case 4).", 18, True, "92400E", anchor=MSO_ANCHOR.MIDDLE)
+
+    s = slide("This is a real movement, not our invention", "Where the idea comes from", kcolor=INDIGO,
+              notes="Sources are on the slide. The term 'loop engineering' is recent and some experts are sceptical, which is on the limits slide. Say: I am not claiming everyone agrees, only that serious engineers at Anthropic, OpenAI and elsewhere are working this way and writing about it.")
+    tl = [("Dec 2024", "Anthropic", "\u201cBuilding effective agents\u201d: patterns like orchestrator-workers and evaluator-optimizer.", VIOLET),
+          ("Jul 2025", "Geoffrey Huntley", "The \u201cRalph\u201d loop: run an agent repeatedly, check against tests that cannot lie.", CORAL),
+          ("Sep 2025", "Simon Willison", "\u201cDesigning agentic loops\u201d: the skill is designing the tools and the loop.", TEAL),
+          ("Mar to May 2026", "Claude Code, Codex", "Both ship built-in loop and goal commands (/loop, /goal, /goals).", AMBER),
+          ("Jul and Aug 2026", "Orosz and Osmani", "\u201cLoop engineering\u201d gets its name and its first practical guides.", PINK)]
+    for i, (d, who, what, c) in enumerate(tl):
+        x = 0.6 + i * 2.47
+        shape(s, x, 1.95, 2.3, 3.3, WHITE, BORDER)
+        pill(s, x + 0.15, 2.1, d, c, 2.0)
+        tb(s, x + 0.12, 2.6, 2.06, 0.5, who, 16, True, c, space=0)
+        tb(s, x + 0.12, 3.15, 2.06, 2.1, what, 13, False, SLATE)
+    shape(s, 0.6, 5.45, 12.15, 0.8, TINT[INDIGO], None)
+    tb(s, 0.85, 5.45, 11.7, 0.8, "Boris Cherny, who created Claude Code, is reported to say that loops now prompt Claude and his job is writing loops (as reported by The Pragmatic Engineer, Jul 2026).", 15, False, NAVY, anchor=MSO_ANCHOR.MIDDLE)
+    tb(s, 0.6, 6.4, 12.15, 0.8, ["Sources: anthropic.com/engineering/building-effective-agents   |   thoughtworks.com/radar/techniques/ralph-loop   |   simonwillison.net/2025/Sep/30/designing-agentic-loops",
+                                 "newsletter.pragmaticengineer.com/p/what-is-loop-engineering   |   addyosmani.com/blog/practical-loop-engineering"], 11, False, MUTED, space=2)
 
     s = slide("Build your own loop in six steps", "Your turn", kcolor=INDIGO,
               notes="This is the slide to photograph. Start with step 1: a task whose result a machine can check.")
@@ -446,9 +531,10 @@ def build_main():
          ("Translation", "The Urdu text was machine written. A native speaker must review it."),
          ("Security", "Reports and screenshots are untrusted input. Treat them like a web form."),
          ("Cost", "Small here, but retries and big codebases scale it. Caps are essential."),
-         ("Accountability", "Whoever clicks Approve owns the change. Make the diff easy to read.")]
+         ("Accountability", "Whoever clicks Approve owns the change. Make the diff easy to read."),
+         ("Experts disagree", "Some say agents drift and costs climb. Others think loops are a temporary hack. Use it as a tool, not a religion.")]
     for i, (h, b) in enumerate(L):
-        card(s, 0.6 + (i % 3) * 4.1, 1.9 + (i // 3) * 2.55, 3.95, 2.35, h, b, [INDIGO, VIOLET, CORAL, TEAL, AMBER][i], 16, hsize=18)
+        card(s, 0.6 + (i % 3) * 4.1, 1.9 + (i // 3) * 2.55, 3.95, 2.35, h, b, [INDIGO, VIOLET, CORAL, TEAL, AMBER, SKY][i], 16, hsize=18)
 
     s = slide("Proposal: a one-month pilot", "Next step", kcolor=GREEN,
               notes="Keep the ask small: one team, one repo, humans stay in charge.")
@@ -463,6 +549,7 @@ def build_main():
     s = slide(dark=True, notes="Questions. The repo is public.")
     tb(s, 0.8, 2.3, 11.7, 1.5, "Questions?", 64, True, WHITE)
     tb(s, 0.8, 4.4, 11.7, 1.4, ["Everything shown today is saved evidence you can replay.", "github.com/mohib2000/designing-loops"], 24, False, "FDF2F8")
+    tb(s, 0.8, 6.6, 11.7, 0.5, "Mohib Kazmi and Team: Artificial Intelligence", 20, True, WHITE)
 
     prs.save(OUT / "Stop_Prompting_Start_Designing_Loops.pptx")
     print("saved main deck:", len(prs.slides), "slides")
