@@ -166,12 +166,34 @@ def run_agent(agent_name, prompt, cwd, json_schema=None, extra_timeout=0):
     run = StageRun(agent=agent_name, prompt=prompt, allowed_tools=spec.tools)
     timeout_sec = spec.timeout_sec + extra_timeout
     start = time.time()
+    popen = subprocess.Popen(
+        cmd, cwd=str(cwd), env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
+    )
+    timed_out = False
     try:
-        proc = subprocess.run(
-            cmd, cwd=str(cwd), env=env, input=prompt, capture_output=True, text=True,
-            timeout=timeout_sec, encoding="utf-8", errors="replace",
-        )
+        out, err = popen.communicate(input=prompt, timeout=timeout_sec)
     except subprocess.TimeoutExpired:
+        timed_out = True
+        # On Windows the .CMD shim spawns the real process as a grandchild; kill the whole tree
+        # or the pipes stay open and we would wait for the grandchild to finish on its own.
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(popen.pid)], capture_output=True)
+        try:
+            out, err = popen.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            popen.kill()
+            out, err = "", ""
+
+    class _P:  # keep the code below unchanged
+        stdout, stderr, returncode = out, err, popen.returncode
+
+    proc = _P()
+    if timed_out:
+        for line in (proc.stdout or "").splitlines():
+            try:
+                _handle_message(run, json.loads(line.strip()))
+            except Exception:
+                pass
         run.timed_out = True
         run.is_error = True
         run.error_message = f"Stage timed out after {timeout_sec}s"

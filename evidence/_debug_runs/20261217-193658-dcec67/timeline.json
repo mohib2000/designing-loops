@@ -1,0 +1,50 @@
+[
+  {
+    "stage": "report",
+    "status": "passed",
+    "summary": "Bug report received.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T14:36:58.231505+00:00"
+  },
+  {
+    "stage": "triage",
+    "status": "running",
+    "summary": "Reading the report and the codebase to classify it.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T14:36:58.239822+00:00"
+  },
+  {
+    "stage": "triage",
+    "status": "passed",
+    "summary": "Classified as 'feature' \u2014 likely area: Internationalization / language toggle (Urdu localization and RTL layout) across shop templates",
+    "attempt": null,
+    "duration_ms": 5568,
+    "ts": "2026-12-17T14:37:03.808799+00:00"
+  },
+  {
+    "stage": "acceptance_criteria",
+    "status": "passed",
+    "summary": "Acceptance criteria proposed by Triage (shown, not gated on approval):",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T14:37:03.808799+00:00"
+  },
+  {
+    "stage": "qa",
+    "status": "running",
+    "summary": "Writing a new, currently-failing test for the reported behavior.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T14:37:03.950969+00:00"
+  },
+  {
+    "stage": "qa",
+    "status": "failed",
+    "summary": "Stage timed out after 180s",
+    "attempt": null,
+    "duration_ms": 385916,
+    "ts": "2026-12-17T14:43:29.946433+00:00"
+  }
+]

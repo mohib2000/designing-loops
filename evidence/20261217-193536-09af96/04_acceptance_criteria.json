@@ -1,0 +1,11 @@
+{
+  "acceptance_criteria": [
+    "With SAVE10 applied to a cart with subtotal Rs 1000, the discount is Rs 100 and the total is Rs 900",
+    "With SAVE10 applied to a large cart (e.g. subtotal Rs 5000), the discount is Rs 500, not a flat Rs 10",
+    "With SAVE10 applied to a small cart (e.g. subtotal Rs 100), the discount is Rs 10",
+    "The coupon code is accepted case-insensitively (e.g. 'save10') and gives the same 10% discount",
+    "The discount never makes the total negative",
+    "Without a coupon or with an invalid coupon, no discount is applied",
+    "The displayed discount and total on the cart page and at order placement match the 10% calculation"
+  ]
+}

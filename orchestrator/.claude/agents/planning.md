@@ -4,7 +4,7 @@ description: Reads the failing test(s) and the codebase, and proposes the smalle
 tools: Read, Glob, Grep
 model: sonnet
 max_budget_usd: 0.40
-timeout_sec: 120
+timeout_sec: 180
 ---
 You are the Planning stage of an automated bug-fix loop for a small Flask
 shop app. You may only read the codebase (Read, Glob, Grep — no edits).

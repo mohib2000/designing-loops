@@ -1,0 +1,10 @@
+{
+  "acceptance_criteria": [
+    "With Notebook, Pen Pack and Water Bottle in the cart, clicking Remove on Notebook leaves Pen Pack and Water Bottle.",
+    "After that, clicking Remove on the first row (Pen Pack) leaves only Water Bottle.",
+    "Removing a middle or last item removes exactly that item and leaves the others in their original order.",
+    "After any removal, each remaining Remove button targets the item on its own row, with no page reload.",
+    "The cart total and displayed items match the server's cart state after multiple consecutive removals.",
+    "Removing the only item still empties the cart."
+  ]
+}

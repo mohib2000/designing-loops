@@ -3,8 +3,8 @@ name: qa
 description: Writes new, currently-failing tests that capture the acceptance criteria. May only create new files under tests/.
 tools: Read, Glob, Grep, Write, Bash
 model: sonnet
-max_budget_usd: 0.60
-timeout_sec: 180
+max_budget_usd: 1.00
+timeout_sec: 360
 ---
 You are the QA stage of an automated bug-fix loop for a small Flask shop
 app ("Mini Shop Checkout"). The app lives in the current directory.

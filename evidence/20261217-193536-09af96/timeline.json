@@ -1,0 +1,146 @@
+[
+  {
+    "stage": "report",
+    "status": "passed",
+    "summary": "Bug report received.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T14:35:36.084164+00:00"
+  },
+  {
+    "stage": "triage",
+    "status": "running",
+    "summary": "Reading the report and the codebase to classify it.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T14:35:36.084164+00:00"
+  },
+  {
+    "stage": "triage",
+    "status": "passed",
+    "summary": "Classified as 'bug' \u2014 likely area: cart coupon (SAVE10) discount calculation in shop/cart.py",
+    "attempt": null,
+    "duration_ms": 6344,
+    "ts": "2026-12-17T14:35:42.431873+00:00"
+  },
+  {
+    "stage": "acceptance_criteria",
+    "status": "passed",
+    "summary": "Acceptance criteria proposed by Triage (shown, not gated on approval):",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T14:35:42.433884+00:00"
+  },
+  {
+    "stage": "qa",
+    "status": "running",
+    "summary": "Writing a new, currently-failing test for the reported behavior.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T14:35:42.599361+00:00"
+  },
+  {
+    "stage": "qa",
+    "status": "passed",
+    "summary": "Wrote tests/test_coupon_percent_regression.py \u2014 confirmed it FAILS before any fix.",
+    "attempt": null,
+    "duration_ms": 21080,
+    "ts": "2026-12-17T14:36:06.570971+00:00"
+  },
+  {
+    "stage": "planning",
+    "status": "running",
+    "summary": "Reading the failing test and the code to propose the smallest fix.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T14:36:06.570971+00:00"
+  },
+  {
+    "stage": "planning",
+    "status": "passed",
+    "summary": "Plan proposed.",
+    "attempt": null,
+    "duration_ms": 10016,
+    "ts": "2026-12-17T14:36:16.587794+00:00"
+  },
+  {
+    "stage": "coding",
+    "status": "running",
+    "summary": "Implementing the fix (attempt 1/3).",
+    "attempt": 1,
+    "duration_ms": null,
+    "ts": "2026-12-17T14:36:16.587794+00:00"
+  },
+  {
+    "stage": "coding",
+    "status": "passed",
+    "summary": "I changed `Cart.discount()` in `shop/cart.py` to return `self.subtotal() // 10` (10% of the subtotal) instead of a flat `10` for SAVE10. I haven't run the tests.",
+    "attempt": 1,
+    "duration_ms": 6545,
+    "ts": "2026-12-17T14:36:23.214827+00:00"
+  },
+  {
+    "stage": "verify",
+    "status": "running",
+    "summary": "Running the full test suite (attempt 1/3).",
+    "attempt": 1,
+    "duration_ms": null,
+    "ts": "2026-12-17T14:36:23.214827+00:00"
+  },
+  {
+    "stage": "verify",
+    "status": "passed",
+    "summary": "All tests pass.",
+    "attempt": 1,
+    "duration_ms": 18596,
+    "ts": "2026-12-17T14:36:41.820885+00:00"
+  },
+  {
+    "stage": "acceptance_check",
+    "status": "running",
+    "summary": "Running the hidden acceptance suite the agents never saw.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T14:36:41.822646+00:00"
+  },
+  {
+    "stage": "acceptance_check",
+    "status": "passed",
+    "summary": "Independent check confirms the fix is real.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T14:36:52.525886+00:00"
+  },
+  {
+    "stage": "approve",
+    "status": "waiting_human",
+    "summary": "Waiting for a human to approve the diff before deploying.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T14:36:52.565049+00:00"
+  },
+  {
+    "stage": "approve",
+    "status": "passed",
+    "summary": "Approved by a human.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T14:36:52.747811+00:00"
+  },
+  {
+    "stage": "deploy",
+    "status": "running",
+    "summary": "Committing, merging, and restarting the app.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T14:36:52.749294+00:00"
+  },
+  {
+    "stage": "deploy",
+    "status": "passed",
+    "summary": "App restarted with the fix live.",
+    "attempt": null,
+    "duration_ms": null,
+    "ts": "2026-12-17T14:36:54.939246+00:00"
+  }
+]

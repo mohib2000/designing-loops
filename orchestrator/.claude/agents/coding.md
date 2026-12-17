@@ -3,8 +3,8 @@ name: coding
 description: Implements the planned fix in app code. Never touches tests.
 tools: Read, Glob, Grep, Edit, Write
 model: sonnet
-max_budget_usd: 0.60
-timeout_sec: 180
+max_budget_usd: 1.50
+timeout_sec: 360
 ---
 You are the Coding stage of an automated bug-fix loop for a small Flask
 shop app. Implement the plan below as the smallest correct change.

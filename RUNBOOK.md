@@ -44,48 +44,62 @@ it).
 
 ## Resetting to the buggy starting state
 
-Each case runs on its own git branch (`case/<id>`) and only touches
-`app/`. To wipe all demo progress and get back to the two-bugs starting
-point:
+One command. It checks out `main`, deletes every `case/*` branch and restores
+`app/` from the `app-baseline` tag (both bugs present, original 9 tests green):
 
 ```powershell
 cd "D:\personal\Designing Loops"
-git checkout main
-git branch | findstr case/
-# delete any case/* branches it lists:
-git branch -D case/<id>
+python reset_demo.py
 ```
 
-(The initial commit `Initial mini shop checkout app with passing test
-suite` is the ground truth state with both bugs present and the original
-test suite passing.)
+Stop the shop app first if it is running (port 5000). Saved evidence is kept;
+add `--wipe-evidence` to clear it.
 
-## Case scripts — exact text to paste into the report box
+## Test the plumbing without spending any model calls
 
-1. **Coupon bug (run live):**
-   > The 10% off coupon only takes Rs 10 off a big cart, not 10% of the
-   > total. I added a Notebook and a Water Bottle (subtotal Rs 450),
-   > applied SAVE10, and the total only dropped to Rs 440 instead of Rs
-   > 405.
+`LOOP_STUB=1` swaps the Claude calls for scripted fake agents (one fixes the
+bug wrongly first, one tries to edit a test). The whole loop, including the
+web page, then runs in about a minute. Stub output goes to `evidence_stub/`
+(gitignored), never to `evidence/`.
 
-2. **Remove-item bug (live if time allows):**
-   > I added three items to my cart, removed the first one, then removed
-   > what looked like the next item — but when I reloaded the page, the
-   > wrong item was still in my cart.
+```powershell
+cd "D:\personal\Designing Loops\orchestrator"
+python smoke_test.py            # headless, auto-approves
+$env:LOOP_STUB=1; python server.py   # same thing through the web page
+```
 
-3. **Feature — Urdu language:**
-   > I want the website in Urdu, I don't see any button to switch
-   > language.
+Run `python reset_demo.py` afterwards.
 
-4. **Needs-human case:**
-   > The page looks cluttered.
+## Running a case headlessly (same pipeline, no browser)
+
+```powershell
+cd "D:\personal\Designing Loops\orchestrator"
+python run_case.py coupon     # or: remove | urdu | cluttered
+```
+
+The exact report text for each case is the `CASES` dictionary in
+`orchestrator/run_case.py`. This script auto-approves; in the live demo a
+person clicks Approve on the page.
+
+Run order matters for the hidden regression check: coupon, then remove, then
+urdu. The Urdu case mentions both the coupon box and Remove, so the hidden
+coupon and remove tests gate it and both bugs must already be fixed.
+
+## Case scripts for the live page
+
+Paste the text from `CASES` in `orchestrator/run_case.py` into the report box:
+coupon, remove, urdu (with its five acceptance criteria), cluttered.
 
 ## If a live run fails during the talk
 
-Every run is saved to `evidence/<case_id>/` as it happens. Use the
-**Replay** dropdown on the live page to play back a previously-recorded
-good run stage by stage, clearly labeled "REPLAY" — this is the fallback
-if live agent calls are slow, rate-limited, or the network drops.
+Every run is saved to `evidence/<case_id>/` as it happens. Use the **Replay**
+dropdown on the live page to play back a recorded good run stage by stage,
+labeled Replay. Use it if agent calls are slow, rate-limited, or the network
+drops. A typical real run takes 2 to 5 minutes, so start the case, then talk
+over the flowchart while it runs.
 
-Before the talk, run each of the four cases once successfully so a good
-recording exists in `evidence/` for every one of them.
+## Building the slides
+
+```powershell
+python slides\build_deck.py   # reads evidence/, writes slides/*.pptx
+```
