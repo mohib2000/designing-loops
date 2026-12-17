@@ -28,7 +28,7 @@ def _run(agent, prompt, cwd, json_schema=None, extra_timeout=0):
     run.num_turns = 1
     run.duration_ms = int(DELAY * 1000)
     if agent == "triage":
-        text = prompt.lower()
+        text = prompt.split("<report>")[-1].lower()
         if "cluttered" in text:
             run.structured = {"type": "needs_human", "reason": "Subjective and not specific enough to act on."}
         else:

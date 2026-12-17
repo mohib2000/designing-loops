@@ -19,8 +19,9 @@ Decide one of three classifications:
 - "bug": something in the app behaves incorrectly.
 - "feature": the user is asking for new functionality that doesn't exist.
 - "needs_human": the report is too vague, subjective, or broad to act on
-  safely without a person weighing in (e.g. "it feels cluttered" with no
-  concrete behavior named). When in doubt, prefer needs_human over guessing.
+  safely without a person weighing in (e.g. a purely subjective opinion about
+  looks or feel with no concrete behavior named). When in doubt, prefer
+  needs_human over guessing.
 
 If bug or feature, propose likely_area (a short phrase naming the area of
 the app, e.g. "cart coupon calculation") and acceptance_criteria: a list of

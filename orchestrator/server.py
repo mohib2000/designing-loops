@@ -11,7 +11,7 @@ from app_process import AppProcess
 ORCH_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = ORCH_DIR.parent
 APP_DIR = PROJECT_ROOT / "app"
-EVIDENCE_ROOT = PROJECT_ROOT / "evidence"
+EVIDENCE_ROOT = PROJECT_ROOT / ("evidence_stub" if __import__("os").environ.get("LOOP_STUB") else "evidence")
 
 app = Flask(__name__)
 app_process = AppProcess(APP_DIR, port=5000)

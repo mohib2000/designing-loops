@@ -5,3 +5,4 @@ orchestrator/.env
 venv/
 .venv/
 app/node_modules/
+evidence_stub/

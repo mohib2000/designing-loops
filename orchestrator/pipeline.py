@@ -13,7 +13,7 @@ from acceptance_check import run_acceptance_suite
 ORCH_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = ORCH_DIR.parent
 APP_DIR = PROJECT_ROOT / "app"
-EVIDENCE_ROOT = PROJECT_ROOT / "evidence"
+EVIDENCE_ROOT = PROJECT_ROOT / ("evidence_stub" if __import__("os").environ.get("LOOP_STUB") else "evidence")
 
 TRIAGE_SCHEMA = {
     "type": "object",
