@@ -17,11 +17,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 const row = button.closest("tr");
                 row.remove();
 
-                cartBody.querySelectorAll("tr[data-index]").forEach((tr, i) => {
-                    tr.dataset.index = i;
-                    tr.querySelector(".remove-btn").dataset.index = i;
-                });
-
                 document.getElementById("subtotal").textContent = "Rs. " + data.subtotal;
                 document.getElementById("discount").textContent = "Rs. " + data.discount;
                 document.getElementById("total").textContent = "Rs. " + data.total;

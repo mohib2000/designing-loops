@@ -39,7 +39,7 @@ class Cart:
 
     def discount(self):
         if self.coupon_code == "SAVE10":
-            return self.subtotal() // 10
+            return 10
         return 0
 
     def total(self):
