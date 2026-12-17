@@ -1,6 +1,7 @@
 """Runs the independent, agent-invisible acceptance suite against a throwaway
 instance of the app as it currently sits on disk (before commit), to prove a
 fix is real and not just fitted to the tests the agents could see."""
+import os
 import socket
 import subprocess
 import sys
@@ -37,22 +38,34 @@ def run_acceptance_suite(app_dir):
 
     for test_file in test_files:
         port = _free_port()
+        app_env = os.environ.copy()
+        app_env["MINI_SHOP_PORT"] = str(port)
         proc = subprocess.Popen(
             [sys.executable, "app.py"],
             cwd=str(app_dir),
-            env={"MINI_SHOP_PORT": str(port), "PATH": __import__("os").environ.get("PATH", "")},
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            env=app_env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
         )
         base_url = f"http://127.0.0.1:{port}"
         up = _wait_until_up(base_url)
         try:
             if not up:
-                reports.append(f"{test_file.name}: FAILED to start app instance for acceptance check")
+                proc.poll()
+                startup_output = ""
+                try:
+                    startup_output = proc.stdout.read() if proc.stdout else ""
+                except Exception:
+                    pass
+                reports.append(
+                    f"{test_file.name}: FAILED to start app instance for acceptance check "
+                    f"(returncode={proc.returncode})\n{startup_output[-1000:]}"
+                )
                 all_passed = False
                 continue
 
-            env = __import__("os").environ.copy()
+            env = os.environ.copy()
             env["APP_BASE_URL"] = base_url
             result = subprocess.run(
                 [sys.executable, "-m", "pytest", str(test_file), "-v"],
