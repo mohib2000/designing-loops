@@ -1,0 +1,11 @@
+{
+  "acceptance_criteria": [
+    "With SAVE10 applied and a subtotal of Rs 1000, the discount is Rs 100 and the total is Rs 900.",
+    "With SAVE10 applied and a subtotal of Rs 5000, the discount is Rs 500 and the total is Rs 4500.",
+    "The discount scales with the subtotal: adding or removing items changes the discount to 10% of the new subtotal.",
+    "The coupon code is accepted case-insensitively and with surrounding whitespace (e.g. ' save10 ').",
+    "With no coupon or an unknown coupon code, the discount is Rs 0 and the total equals the subtotal.",
+    "The total is never negative, and an empty cart with SAVE10 has a discount of Rs 0.",
+    "The discount shown on the cart page matches the discount used in the order total."
+  ]
+}
