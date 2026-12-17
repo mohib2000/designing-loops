@@ -1,11 +1,11 @@
 from playwright.sync_api import sync_playwright
 
 
-def test_removing_two_items_in_a_row_removes_the_right_ones(base_url):
+def test_removing_two_items_in_a_row_removes_the_right_ones(app_base_url):
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge", headless=True)
         page = browser.new_page()
-        page.goto(base_url)
+        page.goto(app_base_url)
 
         page.click("[data-product-id='1'] .add-btn")  # Notebook
         page.wait_for_selector(".line-name")

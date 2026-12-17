@@ -4,7 +4,7 @@ import pytest
 
 
 @pytest.fixture
-def base_url():
+def app_base_url():
     url = os.environ.get("APP_BASE_URL")
     if not url:
         pytest.skip("APP_BASE_URL not set")
