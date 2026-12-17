@@ -132,7 +132,8 @@ function renderCard(event) {
         stageCards.appendChild(card);
         cardIndex[key] = card;
     }
-    card.className = "stage-card " + (event.status || "");
+    const wasExpanded = card.classList.contains("expanded");
+    card.className = "stage-card " + (event.status || "") + (wasExpanded ? " expanded" : "");
     const label = event.stage.replace(/_/g, " ") + (event.attempt ? ` (attempt ${event.attempt})` : "");
     card.querySelector(".stage-name").textContent = label;
     card.querySelector(".meta").textContent = event.duration_ms ? `${(event.duration_ms / 1000).toFixed(1)}s` : "";
@@ -241,3 +242,18 @@ document.getElementById("replay-btn").addEventListener("click", () => {
 });
 
 loadCases();
+
+
+// Click a stage in the flowchart: open (and scroll to) every card for that stage, retries included.
+document.querySelectorAll(".node").forEach((node) => {
+    node.style.cursor = "pointer";
+    node.addEventListener("click", () => {
+        const stage = node.dataset.stage;
+        const keys = Object.keys(cardIndex).filter((k) => k === stage || k.startsWith(stage + "-attempt"));
+        if (!keys.length) return;
+        Object.values(cardIndex).forEach((c) => c.classList.remove("expanded", "pulse-highlight"));
+        keys.forEach((k) => cardIndex[k].classList.add("expanded", "pulse-highlight"));
+        cardIndex[keys[0]].scrollIntoView({ behavior: "smooth", block: "start" });
+        setTimeout(() => keys.forEach((k) => cardIndex[k].classList.remove("pulse-highlight")), 1500);
+    });
+});

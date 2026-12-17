@@ -217,3 +217,5 @@ a { color: #8ab4ff; }
     padding: 0.5rem;
     font-weight: 700;
 }
+
+.stage-card.pulse-highlight { box-shadow: 0 0 0 3px #7c8cff; transition: box-shadow 0.3s; }

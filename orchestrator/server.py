@@ -81,7 +81,14 @@ def timeline(case_id):
     path = EVIDENCE_ROOT / case_id / "timeline.json"
     if not path.exists():
         return jsonify([])
-    return jsonify(json.loads(path.read_text(encoding="utf-8")))
+    entries = json.loads(path.read_text(encoding="utf-8"))
+    # Attach each stage's saved detail file so Replay shows prompts, outputs and diffs, not just summaries.
+    for i, e in enumerate(entries, start=1):
+        fname = f"{i:02d}_{e['stage']}" + (f"_attempt{e['attempt']}" if e.get("attempt") else "") + ".json"
+        f = EVIDENCE_ROOT / case_id / fname
+        if f.exists():
+            e["detail"] = json.loads(f.read_text(encoding="utf-8"))
+    return jsonify(entries)
 
 
 @app.get("/api/cases")

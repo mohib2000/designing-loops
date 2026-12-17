@@ -1,10 +1,12 @@
-"""Builds the talk deck from saved evidence: python slides/build_deck.py
-Every number and quote on the case slides is read from evidence/<case>/ files."""
+"""Builds the talk deck (and a backup deck with the coupon walkthrough) from saved evidence.
+Run: python slides/build_deck.py
+Case numbers, timings, quotes and screenshots all come from evidence/<case>/ files."""
 import glob
 import json
 import re
 from pathlib import Path
 
+from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
@@ -13,46 +15,53 @@ from pptx.util import Inches, Pt
 
 ROOT = Path(__file__).resolve().parent.parent
 EV = ROOT / "evidence"
-OUT = ROOT / "slides" / "Stop_Prompting_Start_Designing_Loops.pptx"
+OUT = ROOT / "slides"
+CROPS = OUT / "_crops"
+CROPS.mkdir(exist_ok=True)
 
-BG, PANEL, PANEL2 = "0B1220", "17233A", "22304A"
-TXT, MUTED = "F8FAFC", "A5B4CB"
-GREEN, RED, AMBER, BLUE, GREY = "34D399", "F87171", "FBBF24", "38BDF8", "64748B"
-HEAD, BODY, MONO = "Cambria", "Calibri", "Consolas"
+# ------------------------------------------------------------------ palette (bright, light)
+BG, WHITE, NAVY, SLATE, MUTED = "F4F7FF", "FFFFFF", "14213D", "475569", "64748B"
+BORDER = "DCE3F2"
+INDIGO, VIOLET, PINK, CORAL = "4F46E5", "7C3AED", "EC4899", "FF5A5F"
+TEAL, GREEN, AMBER, SKY = "0EA5A4", "16A34A", "F59E0B", "0EA5E9"
+RED = "DC2626"
+TINT = {INDIGO: "E0E7FF", VIOLET: "EDE9FE", PINK: "FCE7F3", CORAL: "FFE4E6", TEAL: "CCFBF1",
+        GREEN: "DCFCE7", AMBER: "FEF3C7", SKY: "E0F2FE", RED: "FEE2E2"}
+FONT, MONO = "Calibri", "Consolas"
+STAGE_COLOR = {"Report": SKY, "Triage": VIOLET, "QA": TEAL, "Planning": AMBER,
+               "Coding": CORAL, "Verify": GREEN, "Approve": PINK, "Deploy": INDIGO}
+STAGES = list(STAGE_COLOR)
+
+prs = None
 
 
 def rgb(h):
     return RGBColor.from_string(h)
 
 
-prs = Presentation()
-prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
-BLANK = prs.slide_layouts[6]
+def new_deck():
+    global prs
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
 
 
-def slide(title=None, notes="", kicker=None):
-    s = prs.slides.add_slide(BLANK)
-    s.background.fill.solid()
-    s.background.fill.fore_color.rgb = rgb(BG)
-    if kicker:
-        tb(s, 0.6, 0.3, 12, 0.4, kicker.upper(), 14, True, BLUE)
-    if title:
-        tb(s, 0.6, 0.6, 12.1, 0.8, title, 32, True, TXT, font=HEAD)
-    if notes:
-        s.notes_slide.notes_text_frame.text = notes
-    return s
+def gradient_bg(s, c1=INDIGO, c2=PINK, angle=35):
+    f = s.background.fill
+    f.gradient()
+    f.gradient_angle = angle
+    f.gradient_stops[0].color.rgb = rgb(c1)
+    f.gradient_stops[1].color.rgb = rgb(c2)
 
 
-def tb(s, x, y, w, h, text, size=18, bold=False, color=TXT, align=PP_ALIGN.LEFT,
-       font=BODY, anchor=MSO_ANCHOR.TOP, italic=False, space=6):
+def tb(s, x, y, w, h, text, size=18, bold=False, color=NAVY, align=PP_ALIGN.LEFT, font=FONT,
+       anchor=MSO_ANCHOR.TOP, italic=False, space=6):
     box = s.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tf = box.text_frame
     tf.word_wrap = True
     tf.vertical_anchor = anchor
     tf.margin_left = tf.margin_right = Inches(0.05)
     tf.margin_top = tf.margin_bottom = Inches(0.03)
-    lines = text if isinstance(text, list) else [text]
-    for i, ln in enumerate(lines):
+    for i, ln in enumerate(text if isinstance(text, list) else [text]):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         p.alignment = align
         p.space_after = Pt(space)
@@ -64,8 +73,8 @@ def tb(s, x, y, w, h, text, size=18, bold=False, color=TXT, align=PP_ALIGN.LEFT,
     return box
 
 
-def rect(s, x, y, w, h, fill=PANEL, line=None, shape=MSO_SHAPE.ROUNDED_RECTANGLE, lw=1.5):
-    r = s.shapes.add_shape(shape, Inches(x), Inches(y), Inches(w), Inches(h))
+def shape(s, x, y, w, h, fill=WHITE, line=BORDER, kind=MSO_SHAPE.ROUNDED_RECTANGLE, lw=1.25, radius=0.1):
+    r = s.shapes.add_shape(kind, Inches(x), Inches(y), Inches(w), Inches(h))
     r.fill.solid()
     r.fill.fore_color.rgb = rgb(fill)
     if line:
@@ -74,72 +83,120 @@ def rect(s, x, y, w, h, fill=PANEL, line=None, shape=MSO_SHAPE.ROUNDED_RECTANGLE
     else:
         r.line.fill.background()
     r.shadow.inherit = False
-    if shape == MSO_SHAPE.ROUNDED_RECTANGLE:
-        r.adjustments[0] = 0.08
+    if kind == MSO_SHAPE.ROUNDED_RECTANGLE:
+        r.adjustments[0] = radius
     return r
 
 
-def card(s, x, y, w, h, heading, body, hcolor=BLUE, size=16, fill=PANEL):
-    rect(s, x, y, w, h, fill)
-    tb(s, x + 0.2, y + 0.12, w - 0.4, 0.45, heading, 18, True, hcolor)
-    tb(s, x + 0.2, y + 0.6, w - 0.4, h - 0.7, body, size, False, TXT)
+def slide(title=None, kicker=None, notes="", kcolor=INDIGO, dark=False):
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    if dark:
+        gradient_bg(s)
+    else:
+        s.background.fill.solid()
+        s.background.fill.fore_color.rgb = rgb(BG)
+    if kicker:
+        w = 0.3 + len(kicker) * 0.105
+        shape(s, 0.6, 0.42, w, 0.36, TINT[kcolor], None, radius=0.5)
+        tb(s, 0.6, 0.42, w, 0.36, kicker.upper(), 12, True, kcolor, PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    if title:
+        tb(s, 0.6, 0.9, 12.1, 0.8, title, 34, True, WHITE if dark else NAVY)
+    if notes:
+        s.notes_slide.notes_text_frame.text = notes
+    return s
 
 
-def code(s, x, y, w, h, text, size=12, maxlines=None, color="E2E8F0", tail=False):
-    rect(s, x, y, w, h, "060B16", "26334D", lw=1)
+def badge(s, x, y, text, color, d=0.55, size=20):
+    shape(s, x, y, d, d, color, None, MSO_SHAPE.OVAL)
+    tb(s, x, y, d, d, text, size, True, WHITE, PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space=0)
+
+
+def card(s, x, y, w, h, heading, body, color=INDIGO, size=16, num=None, hsize=19):
+    shape(s, x, y, w, h, WHITE, BORDER)
+    off = 0.0
+    if num is not None:
+        badge(s, x + 0.2, y + 0.2, str(num), color, 0.5, 18)
+        off = 0.65
+    tb(s, x + 0.2 + off, y + 0.18, w - 0.4 - off, 0.6, heading, hsize, True, color,
+       anchor=MSO_ANCHOR.MIDDLE if num else MSO_ANCHOR.TOP)
+    if body:
+        tb(s, x + 0.2, y + 0.85 if num else y + 0.72, w - 0.4, h - (0.95 if num else 0.8), body, size, False, SLATE)
+
+
+def code(s, x, y, w, h, text, size=12, color="E2E8F0", tail=False):
+    shape(s, x, y, w, h, "0F172A", None, radius=0.04)
     cpl = int((w - 0.3) / (size * 0.56 / 72))
     cap = int((h - 0.2) / (size * 1.2 / 72))
-    lines = [(ln[: cpl - 1] + "\u2026") if len(ln) > cpl else ln for ln in text.splitlines()]
-    if maxlines:
-        cap = min(cap, maxlines)
+    lines = [(ln[: cpl - 1] + "…") if len(ln) > cpl else ln for ln in text.splitlines()]
     if len(lines) > cap:
         lines = lines[-cap:] if tail else lines[:cap]
     tb(s, x + 0.12, y + 0.08, w - 0.24, h - 0.16, lines, size, False, color, font=MONO, space=0)
 
 
-def arrow(s, x1, y1, x2, y2, color=GREY, w=2.5):
+def arrow(s, x1, y1, x2, y2, color=SLATE, w=2.5):
+    from lxml import etree
     c = s.shapes.add_connector(1, Inches(x1), Inches(y1), Inches(x2), Inches(y2))
     c.line.color.rgb = rgb(color)
     c.line.width = Pt(w)
-    ln = c.line._get_or_add_ln()
-    from lxml import etree
-    tail = etree.SubElement(ln, "{http://schemas.openxmlformats.org/drawingml/2006/main}tailEnd")
+    tail = etree.SubElement(c.line._get_or_add_ln(), "{http://schemas.openxmlformats.org/drawingml/2006/main}tailEnd")
     tail.set("type", "triangle")
-    return c
 
 
-STAGES = ["Report", "Triage", "QA", "Planning", "Coding", "Verify", "Approve", "Deploy"]
-
-
-def flow(s, y, status, retry=None, needs_human=False, scale=1.0):
-    """Same flowchart as the live page. status: {stage: passed|failed|running|waiting}"""
-    col = {"passed": GREEN, "failed": RED, "running": AMBER, "waiting": GREY}
-    w, gap, h = 1.28, 0.28, 0.62
+def flow(s, y, status=None, retry=None, needs_human=None, w=1.3, gap=0.27, h=0.66, colorful=False):
+    """colorful=True: each stage in its own colour (design view).
+    status dict: passed green / failed red / running amber / missing grey (case view)."""
     x0 = (13.333 - (8 * w + 7 * gap)) / 2
+    palette = {"passed": GREEN, "failed": RED, "running": AMBER}
     for i, st in enumerate(STAGES):
-        c = col[status.get(st, "waiting")]
         x = x0 + i * (w + gap)
-        rect(s, x, y, w, h, PANEL, c, lw=3)
-        tb(s, x, y, w, h, st, 17, True, c if status.get(st) else MUTED, PP_ALIGN.CENTER,
-           anchor=MSO_ANCHOR.MIDDLE)
+        if colorful:
+            fill, fg = STAGE_COLOR[st], WHITE
+        else:
+            sv = (status or {}).get(st)
+            fill, fg = (palette[sv], WHITE) if sv else ("E2E8F4", MUTED)
+        shape(s, x, y, w, h, fill, None, radius=0.25)
+        tb(s, x, y, w, h, st, 17, True, fg, PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space=0)
         if i < 7:
-            nxt = STAGES[i + 1]
-            lit = status.get(st) == "passed" and status.get(nxt) in ("passed", "failed", "running")
-            arrow(s, x + w + 0.02, y + h / 2, x + w + gap - 0.02, y + h / 2, GREEN if lit else GREY)
+            arrow(s, x + w + 0.03, y + h / 2, x + w + gap - 0.03, y + h / 2, "94A3B8", 2.25)
     if retry:
-        xv = x0 + 5 * (w + gap) + w / 2
-        xc = x0 + 4 * (w + gap) + w / 2
-        rect(s, xc - 0.3, y + h + 0.22, xv - xc + 0.6, 0.45, BG, AMBER, lw=2)
-        tb(s, xc - 0.3, y + h + 0.22, xv - xc + 0.6, 0.45, f"retry (attempt {retry})", 14, True,
-           AMBER, PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+        xc, xv = x0 + 4 * (w + gap) + w / 2, x0 + 5 * (w + gap) + w / 2
+        shape(s, xc - 0.7, y + h + 0.2, xv - xc + 1.4, 0.45, TINT[AMBER], AMBER, radius=0.5, lw=1.5)
+        tb(s, xc - 0.7, y + h + 0.2, xv - xc + 1.4, 0.45, retry, 14, True, "92400E", PP_ALIGN.CENTER,
+           anchor=MSO_ANCHOR.MIDDLE, space=0)
     if needs_human:
         xt = x0 + 1 * (w + gap) + w / 2
-        rect(s, xt - 0.9, y + h + 0.22, 1.8, 0.42, BG, AMBER if needs_human == "hit" else GREY, lw=2)
-        tb(s, xt - 0.9, y + h + 0.22, 1.8, 0.42, "needs human", 14, True,
-           AMBER if needs_human == "hit" else MUTED, PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+        hit = needs_human == "hit"
+        shape(s, xt - 0.9, y + h + 0.2, 1.8, 0.42, TINT[AMBER] if hit else "E2E8F4", AMBER if hit else None,
+              radius=0.5, lw=1.5)
+        tb(s, xt - 0.9, y + h + 0.2, 1.8, 0.42, "needs a human", 14, True, "92400E" if hit else MUTED,
+           PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space=0)
 
 
-# ---------------------------------------------------------------- evidence loading
+def pill(s, x, y, text, color, w=None):
+    w = w or (0.35 + len(text) * 0.11)
+    shape(s, x, y, w, 0.36, color, None, radius=0.5)
+    tb(s, x, y, w, 0.36, text, 13, True, WHITE, PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space=0)
+
+
+def picture(s, path, x, y, w=None, h=None):
+    kw = {}
+    if w:
+        kw["width"] = Inches(w)
+    if h:
+        kw["height"] = Inches(h)
+    p = s.shapes.add_picture(str(path), Inches(x), Inches(y), **kw)
+    p.line.color.rgb = rgb(BORDER)
+    p.line.width = Pt(1.5)
+    return p
+
+
+def crop(src, box, name):
+    dst = CROPS / name
+    Image.open(src).crop(box).save(dst)
+    return dst
+
+
+# ------------------------------------------------------------------ evidence
 def jload(p):
     return json.loads(Path(p).read_text(encoding="utf-8"))
 
@@ -149,9 +206,10 @@ def find_cases():
     for d in sorted(EV.glob("2*")):
         if not (d / "report.json").exists():
             continue
-        text = jload(d / "report.json")["text"].lower()
-        key = ("coupon" if "coupon" in text else "remove" if "remove an item" in text
-               else "urdu" if "urdu" in text else "cluttered" if "cluttered" in text else None)
+        t = jload(d / "report.json")["text"].lower()
+        # order matters: the Urdu report also mentions the coupon box and Remove
+        key = ("urdu" if "urdu" in t else "cluttered" if "cluttered" in t
+               else "remove" if "remove an item" in t else "coupon" if "coupon" in t else None)
         if key:
             found.setdefault(key, []).append(d)
     return found
@@ -160,263 +218,340 @@ def find_cases():
 CASES = find_cases()
 
 
-def stage_file(d, pattern):
+def sf(d, pattern):
     f = sorted(glob.glob(str(d / pattern)))
     return jload(f[0]) if f else None
 
 
-def timeline(d):
-    return jload(d / "timeline.json")
-
-
-def secs(ms):
-    return f"{round(ms / 1000)}s" if ms else "-"
-
-
-def short_paths(items, n=4):
-    out = []
-    for it in items[:n]:
-        out.append(re.sub(r".*?(app[\\/])", "", str(it)).replace("\\", "/"))
-    return ", ".join(out) if out else "none"
-
-
-def total_cost(d):
-    t = 0.0
-    for f in glob.glob(str(d / "*.json")):
-        try:
-            j = jload(f)
-            if isinstance(j, dict) and j.get("cost_usd"):
-                t += j["cost_usd"]
-        except Exception:
-            pass
-    return t
-
-
-def case_stats(d):
-    tl = timeline(d)
-    dur = sum(e.get("duration_ms") or 0 for e in tl if e["status"] in ("passed", "failed"))
+def stats(d):
+    tl = jload(d / "timeline.json")
+    ms = sum(e.get("duration_ms") or 0 for e in tl if e["status"] in ("passed", "failed"))
     attempts = max([e.get("attempt") or 0 for e in tl if e["stage"] == "coding"] or [0])
-    last = tl[-1]
-    return tl, dur, attempts, last
-
-
-# ================================================================= SLIDES
-# 1 title
-s = slide(notes="Open: hands up who has typed a long prompt, got a wrong answer, and typed it again? That cycle is the problem this talk is about.")
-tb(s, 0.8, 1.6, 11.7, 2.4, ["Stop prompting.", "Start designing loops."], 54, True, TXT, font=HEAD)
-tb(s, 0.8, 4.5, 11.7, 1.0, "A live demo: one bug report, a team of AI agents, one human approval.", 24, False, MUTED)
-tb(s, 0.8, 6.3, 11, 0.5, "Syed Mohib Ali Kazmi  |  Xavor Open House", 18, False, BLUE)
-
-# 2 problem
-s = slide("Prompting is a chat. Real work needs a process", kicker="The problem",
-          notes="Prompting depends on the person watching. It does not scale, it is not repeatable, and nobody can audit it afterwards.")
-card(s, 0.6, 1.8, 5.9, 4.6, "Prompting",
-     ["You write the instruction", "You read the answer", "You spot the mistake", "You write another instruction",
-      "", "Quality depends on whoever is watching"], RED, 20)
-card(s, 6.85, 1.8, 5.9, 4.6, "A designed loop",
-     ["Roles with narrow jobs", "Checks that run on every attempt", "Rules enforced by code, not by asking nicely",
-      "A human decides at one gate", "", "Every step leaves evidence"], GREEN, 20)
-
-# 3 loop diagram
-s = slide("The loop we built", kicker="Design",
-          notes="Walk left to right. Agents do the thinking stages. Verify is a plain script, not an AI. The human only appears at Approve.")
-flow(s, 2.0, {k: "passed" for k in STAGES[:5]}, retry=2, needs_human="idle")
-tb(s, 0.9, 3.7, 11.5, 1.6, ["Triage reads the report. QA writes a test that must fail. Planning proposes the smallest change.",
-                            "Coding edits the app. Verify is a plain script that runs every test. A person approves the diff."], 20, False, TXT)
-tb(s, 0.9, 5.6, 11.5, 0.9, "Verify fails? The output goes back to Coding. Three attempts, then a human takes over.", 22, True, AMBER)
-
-# 4 roles
-s = slide("One job per agent, only the tools it needs", kicker="Roles",
-          notes="The tool lists are enforced by the launcher flags, not requested in the prompt. Coding has no shell at all.")
-rows = [("Triage", "Reads the report, classifies it", "Read, Glob, Grep", "Nothing"),
-        ("QA", "Writes a test that fails today", "Read, Glob, Grep, Write, Bash", "New test files only"),
-        ("Planning", "Proposes the smallest change", "Read, Glob, Grep", "Nothing"),
-        ("Coding", "Implements the plan", "Read, Glob, Grep, Edit, Write", "App code, never tests"),
-        ("Verify", "Runs every test (a script)", "no AI", "Nothing")]
-y = 1.8
-tb(s, 0.7, y, 2, 0.4, "Stage", 16, True, MUTED); tb(s, 2.7, y, 4.1, 0.4, "Job", 16, True, MUTED)
-tb(s, 6.9, y, 3.2, 0.4, "Allowed tools", 16, True, MUTED); tb(s, 10.2, y, 2.6, 0.4, "May change", 16, True, MUTED)
-for i, r in enumerate(rows):
-    yy = 2.25 + i * 0.85
-    rect(s, 0.6, yy, 12.2, 0.72, PANEL if i % 2 == 0 else PANEL2)
-    tb(s, 0.7, yy, 2, 0.72, r[0], 20, True, BLUE, anchor=MSO_ANCHOR.MIDDLE)
-    tb(s, 2.7, yy, 4.1, 0.72, r[1], 17, anchor=MSO_ANCHOR.MIDDLE)
-    tb(s, 6.9, yy, 3.2, 0.72, r[2], 15, False, MUTED, anchor=MSO_ANCHOR.MIDDLE)
-    tb(s, 10.2, yy, 2.6, 0.72, r[3], 16, True, GREEN if r[3] == "Nothing" else AMBER, anchor=MSO_ANCHOR.MIDDLE)
-
-# 5 guard rails
-s = slide("Rules live in code, not in the prompt", kicker="Guard rails",
-          notes="We even tested the guard rail with a fake agent that tried to edit a test: the orchestrator reverted it and recorded it.")
-items = [("Hard tool allowlist", "The launcher gives each agent only its listed tools."),
-         ("Scope checks every stage", "Test files edited by Coding are reverted and logged."),
-         ("Work on a branch", "Nothing reaches main without a human click."),
-         ("Reports are untrusted", "Report text is data inside a tag, never instructions."),
-         ("Limits everywhere", "Cost cap and timeout per stage, three attempts max."),
-         ("Independent check", "Hidden tests no agent can read must also pass.")]
-for i, (h, b) in enumerate(items):
-    card(s, 0.6 + (i % 3) * 4.1, 1.8 + (i // 3) * 2.6, 3.9, 2.4, h, b, GREEN, 17)
-
-# ---- case 1 coupon, one slide per stage
-cd = CASES["coupon"][0]
-tl, dur, attempts, last = case_stats(cd)
-report = jload(cd / "report.json")["text"]
-tri, qa, pl = stage_file(cd, "03_triage.json"), stage_file(cd, "06_qa.json"), stage_file(cd, "08_planning.json")
-cod1, cod2 = stage_file(cd, "10_coding_attempt1.json"), stage_file(cd, "14_coding_attempt2.json")
-ver1, ver2 = stage_file(cd, "12_verify_attempt1.json"), stage_file(cd, "16_verify_attempt2.json")
-acc, appr = stage_file(cd, "18_acceptance_check.json"), stage_file(cd, "19_approve.json")
-dur_by = {}
-for e in tl:
-    if e["status"] in ("passed", "failed") and e.get("duration_ms"):
-        dur_by[(e["stage"], e.get("attempt"))] = e["duration_ms"]
-
-
-def stage_header(s, role, tools, d_ms, extra=""):
-    tb(s, 0.6, 1.3, 12.1, 0.8, role, 17, False, MUTED)
-    tb(s, 10.2, 0.3, 2.6, 0.4, f"took {secs(d_ms)}" + extra, 16, True, AMBER, PP_ALIGN.RIGHT)
-    tb(s, 0.6, 2.0, 12.1, 0.4, f"Allowed tools: {tools}", 14, False, BLUE)
-
-
-s = slide("Case 1: the coupon bug", kicker="Live case 1 of 4",
-          notes="This is the real report text we typed into the page. Note it says nothing about code.")
-rect(s, 0.6, 1.8, 12.1, 1.7, PANEL, BLUE, lw=2)
-tb(s, 0.9, 1.95, 11.5, 1.4, [f"“{report}”"], 26, False, TXT, font=HEAD, italic=True, anchor=MSO_ANCHOR.MIDDLE)
-card(s, 0.6, 3.8, 5.9, 2.6, "What the shopper saw", ["Cart of Rs 450, coupon SAVE10", "Shop showed Rs 440", "Expected Rs 405 (10% off)"], RED, 20)
-card(s, 6.85, 3.8, 5.9, 2.6, "Why it slipped through", ["The original tests used a Rs 100 cart", "Flat Rs 10 and 10% give the same answer there", "All tests were green"], AMBER, 20)
-
-flowfull = {}
-s = slide("Stage 1: Triage reads the report", kicker="Case 1 | Triage",
-          notes="Triage can only read. It has to decide: bug, feature, or needs a human. Here it correctly called a bug and pointed at the cart code.")
-stage_header(s, "Role: reads the report and the code, then classifies it. It cannot change anything.", tri["allowed_tools"], dur_by.get(("triage", None)))
-flow(s, 2.5, {"Report": "passed", "Triage": "passed"}, needs_human="idle")
-st = tri["structured"]
-card(s, 0.6, 3.9, 5.9, 2.9, "Its answer", [f"Type: {st['type']}", f"Area: {st['likely_area']}",
-                                          f"Files it read: {short_paths(tri['files_read'])}"], GREEN, 17)
-crit = st.get("acceptance_criteria", [])
-card(s, 6.85, 3.9, 5.9, 2.9, f"Acceptance criteria it wrote ({len(crit)})", [c[:110] for c in crit[:4]], BLUE, 14)
-
-s = slide("Stage 2: QA writes a test that must fail", kicker="Case 1 | QA",
-          notes="If the new test passed immediately, the pipeline stops: the test would prove nothing. Here it failed for the right reason.")
-stage_header(s, "Role: turns the criteria into a test and proves it fails before any fix exists.", qa["allowed_tools"], dur_by.get(("qa", None)))
-flow(s, 2.5, {"Report": "passed", "Triage": "passed", "QA": "passed"})
-tf = ", ".join(Path(p).name for p in qa["new_test_files"])
-card(s, 0.6, 3.9, 4.6, 2.9, "What it did", [f"New test file: {tf}", f"Commands run: {len(qa['commands_run'])}", "Existing tests untouched"], GREEN, 17)
-pre = qa["pre_fix_test_output"].strip().splitlines()
-code(s, 5.4, 3.9, 7.3, 2.9, "\n".join(pre), 12, tail=True)
-tb(s, 5.4, 3.5, 7, 0.4, "Test output before the fix (real, unedited tail)", 14, True, RED)
-
-s = slide("Stage 3: Planning proposes a minimal change", kicker="Case 1 | Planning",
-          notes="Planning is read-only. Its output is a plan in words; a different agent does the editing.")
-stage_header(s, "Role: reads the failing test and the code, then writes a minimal plan. Read-only.", pl["allowed_tools"], dur_by.get(("planning", None)))
-flow(s, 2.5, {"Report": "passed", "Triage": "passed", "QA": "passed", "Planning": "passed"})
-rect(s, 0.6, 3.7, 12.1, 3.2, PANEL)
-tb(s, 0.8, 3.8, 11.7, 3.0, pl["final_text"].strip()[:900], 15, False, TXT)
-
-
-def diff_of(coding):
-    return None
-
-
-s = slide("Stage 4: Coding, first attempt", kicker="Case 1 | Coding (attempt 1)",
-          notes="Be upfront: the first attempt was wrong. That is exactly why Verify exists.")
-stage_header(s, "Role: edits the app code to follow the plan. No shell, no access to tests.", cod1["allowed_tools"], dur_by.get(("coding", 1)))
-flow(s, 2.5, {**{k: "passed" for k in STAGES[:4]}, "Coding": "passed"})
-card(s, 0.6, 3.9, 5.9, 2.9, "What it said", [cod1["final_text"].strip()[:330]], AMBER, 15)
-card(s, 6.85, 3.9, 5.9, 2.9, "What it did", [f"Files edited: {short_paths(cod1['files_written'])}",
-                                            f"Test edits reverted by guard: {len(cod1['test_violations_reverted'])}",
-                                            f"Cost: ${cod1['cost_usd']:.3f}, turns: {cod1['num_turns']}"], BLUE, 17)
-
-s = slide("Stage 5: Verify catches it", kicker="Case 1 | Verify (attempt 1)",
-          notes="Verify is not an AI. It is a script that runs every test. This is the moment the loop earns its keep.")
-stage_header(s, "Role: a plain script runs all tests, old and new. No judgment, no opinions.", "none (not an agent)", dur_by.get(("verify", 1)))
-flow(s, 2.5, {**{k: "passed" for k in STAGES[:5]}, "Verify": "failed"}, retry=2)
-vt = ver1["output"].strip().splitlines()
-code(s, 0.6, 3.9, 12.1, 2.9, "\n".join(vt), 12, tail=True)
-tb(s, 0.6, 3.5, 12, 0.4, "Real test output (tail). The fix broke an existing test, so Coding is sent back with this.", 14, True, RED)
-
-s = slide("Stage 4 again: Coding, second attempt", kicker="Case 1 | Coding (attempt 2)",
-          notes="Coding received the failure output and corrected itself. This retry is recorded, never hidden.")
-stage_header(s, "Role: same agent, now given the failing output from Verify.", cod2["allowed_tools"], dur_by.get(("coding", 2)))
-flow(s, 2.5, {**{k: "passed" for k in STAGES[:5]}, "Verify": "failed"}, retry=2)
-card(s, 0.6, 3.9, 12.1, 2.9, "What it said", [cod2["final_text"].strip()[:700]], GREEN, 15)
-
-s = slide("Stage 5 again: Verify passes", kicker="Case 1 | Verify (attempt 2)")
-stage_header(s, "Role: the same script, same tests.", "none (not an agent)", dur_by.get(("verify", 2)))
-flow(s, 2.5, {**{k: "passed" for k in STAGES[:6]}})
-vt2 = ver2["output"].strip().splitlines()
-code(s, 0.6, 3.7, 12.1, 3.1, "\n".join(vt2), 12, tail=True)
-
-s = slide("A second opinion the agents never saw", kicker="Case 1 | Independent check",
-          notes="These tests live outside the app folder and are never given to any agent. They use numbers the visible tests did not, so a fix fitted to the visible tests would fail here.")
-rect(s, 0.6, 1.5, 12.1, 1.6, PANEL)
-tb(s, 0.8, 1.6, 11.7, 1.4, ["Hidden tests sit outside the app folder. No agent can read them.",
-                            "They use a Rs 450 cart (Rs 150 + Rs 300). The wrong formula gives Rs 440, the right one Rs 405."], 20)
-code(s, 0.6, 3.4, 12.1, 3.4, "\n".join(acc["output"].strip().splitlines()[:14]), 12, color=GREEN)
-
-s = slide("A human approves the diff, then it ships", kicker="Case 1 | Approve and deploy",
-          notes="This is the only place a person is required. Nothing merges to main without this click.")
-flow(s, 1.7, {k: "passed" for k in STAGES})
-code(s, 0.6, 3.1, 12.1, 3.0, "\n".join(appr["diff"].strip().splitlines()[:16]), 14)
-tb(s, 0.6, 6.3, 12.1, 0.8, f"Total: {secs(dur)} of stage time, {attempts} coding attempts, ${total_cost(cd):.2f} in model cost.", 22, True, AMBER)
-
-# ---- other cases: summary slides
-def summary_slide(key, title, takeaway, notes=""):
-    ds = CASES.get(key)
-    s = slide(title, kicker=f"Case summary", notes=notes)
-    if not ds:
-        tb(s, 0.6, 2, 12, 1, "Not run yet.", 24, False, MUTED)
-        return
-    d = ds[-1]
-    tl, dur, attempts, last = case_stats(d)
-    report = jload(d / "report.json")["text"]
     status = {}
     for e in tl:
         if e["stage"] in STAGES and e["status"] in ("passed", "failed", "running"):
             status[e["stage"]] = e["status"]
-    outcome = last["summary"]
-    flow(s, 1.6, status, needs_human="hit" if last["status"] in ("needs_human", "waiting_human") and last["stage"] in ("done", "needs_human") and "Triage" in status and "QA" not in status else "idle")
-    rect(s, 0.6, 3.3, 12.1, 1.3, PANEL)
-    tb(s, 0.8, 3.35, 11.7, 1.2, f"“{report[:330]}”", 17, False, TXT, font=HEAD, italic=True, anchor=MSO_ANCHOR.MIDDLE)
-    card(s, 0.6, 4.8, 4.0, 2.2, "Outcome", [outcome[:140]], GREEN if last["status"] in ("fixed", "passed") else AMBER, 15)
-    card(s, 4.75, 4.8, 3.9, 2.2, "Numbers", [f"{secs(dur)} stage time", f"{attempts} coding attempt(s)", f"${total_cost(d):.2f} model cost"], BLUE, 16)
-    card(s, 8.8, 4.8, 3.9, 2.2, "Takeaway", [takeaway], AMBER, 15)
+    return tl, ms, attempts, status
 
 
-summary_slide("remove", "Case 2: the wrong item disappears", "Bug lives in the browser code, not the server. Only the hidden test clicks twice and reloads.")
-summary_slide("urdu", "Case 3: add an Urdu language toggle", "Features take longer than bugs. Product names stayed English and the Urdu wording needs a native speaker.")
-summary_slide("cluttered", "Case 4: “the page looks cluttered”", "The right answer was to stop. Nothing was changed, no branch was created.")
+def mins(ms):
+    s = round(ms / 1000)
+    return f"{s // 60} min {s % 60:02d} s" if s >= 60 else f"{s} s"
 
-# ---- honest slides
-s = slide("What went wrong while building this", kicker="Honesty slide",
-          notes="Say these out loud. They are the most useful part of the talk for anyone who wants to try this.")
-w = [("Same task, different result", "We ran the coupon case twice. Run one needed a retry (a decimal where tests wanted whole rupees). Run two passed first time."),
-     ("My own shortcut broke the rule", "I ran a careless git command that put a fix on main without approval. The guard rails only protect what goes through them."),
-     ("Hidden tests can be wrong too", "My coupon check matched exact page markup, so it rejected a correct Urdu change. I rewrote it to read only the total's value."),
-     ("Plumbing ate most of the time", "Windows path, quoting and environment bugs, not the AI. A fake-agent mode now tests the plumbing in a minute.")]
-for i, (h, b) in enumerate(w):
-    card(s, 0.6 + (i % 2) * 6.15, 1.8 + (i // 2) * 2.6, 5.95, 2.4, h, b, RED if i < 2 else AMBER, 16)
 
-s = slide("Limits you should know about", kicker="Honest limits",
-          notes="Tie each limit to what we saw: test quality is why the coupon bug existed in the first place.")
-L = [("Test quality", "A loop is only as good as its tests. Weak tests let the original bug in."),
-     ("Translation", "Urdu text was machine written. A native speaker must review it."),
-     ("Security", "Reports and screenshots are untrusted input. Treat them like user input to a web form."),
-     ("Cost", "Cheap per case here, but retries and big codebases scale it. Caps are essential."),
-     ("Accountability", "The human who clicks Approve owns the change. Make the diff easy to read.")]
-for i, (h, b) in enumerate(L):
-    card(s, 0.6 + (i % 3) * 4.1, 1.8 + (i // 3) * 2.6, 3.9, 2.4, h, b, AMBER, 16)
+def short_paths(items, n=4):
+    out = [re.sub(r".*?(app[\\/])", "", str(i)).replace("\\", "/") for i in items[:n]]
+    return ", ".join(out) if out else "none"
 
-s = slide("Proposal: a one-month pilot", kicker="Next step",
-          notes="Keep the ask small: one team, one repo, humans stay in charge.")
-P = [("Week 1", "Pick one internal tool with a good test suite. Set budgets and tool limits."),
-     ("Weeks 2-3", "Run real small bug reports through the loop. Every change still needs a human approval."),
-     ("Week 4", "Measure: time saved, retries, wrong fixes caught, cost per case. Decide go or no-go.")]
-for i, (h, b) in enumerate(P):
-    card(s, 0.6 + i * 4.1, 1.9, 3.9, 3.0, h, b, GREEN, 17)
-tb(s, 0.6, 5.3, 12, 1.2, "Success means: fewer repeat prompts, every change traceable, nobody surprised by what shipped.", 22, True, TXT)
 
-s = slide(notes="Questions. Repo and slides are public.")
-tb(s, 0.8, 2.4, 11.7, 1.4, "Questions?", 60, True, TXT, font=HEAD)
-tb(s, 0.8, 4.4, 11.7, 1.2, ["Everything shown today is saved evidence you can replay.", "github.com/mohib2000/designing-loops"], 24, False, BLUE)
+def with_screens(key):
+    return [d for d in CASES[key] if (d / "screens").exists()][-1]
 
-prs.save(OUT)
-print("saved", OUT, "slides:", len(prs.slides))
+
+CART_BOX = (775, 120, 1165, 620)
+
+# =================================================================== MAIN DECK
+
+
+def build_main():
+    new_deck()
+
+    s = slide(dark=True, notes="Open with a show of hands: who has typed a long prompt, got a wrong answer, and typed it again? That cycle is today's problem.")
+    tb(s, 0.8, 1.9, 11.7, 2.4, ["Stop prompting.", "Start designing loops."], 58, True, WHITE, space=0)
+    tb(s, 0.8, 4.5, 11.7, 0.9, "How we built a team of AI agents that fixes a bug, and how you can build your own", 24, False, "FDF2F8")
+    tb(s, 0.8, 6.4, 11, 0.5, "Syed Mohib Ali Kazmi   |   Xavor Open House", 18, True, WHITE)
+
+    s = slide("Prompting is a chat. Real work needs a process", "The problem", kcolor=CORAL,
+              notes="Prompting depends on the person watching. It does not scale, is not repeatable, and nobody can audit it afterwards.")
+    card(s, 0.6, 1.9, 5.95, 4.7, "Prompting", ["You write the instruction", "You read the answer", "You spot the mistake",
+                                             "You write another instruction", "", "Quality depends on who is watching"], CORAL, 20, hsize=24)
+    card(s, 6.8, 1.9, 5.95, 4.7, "A designed loop", ["Roles with narrow jobs", "Checks that run every time",
+                                                    "Rules enforced by code, not manners", "A human decides at chosen points",
+                                                    "", "Every step leaves evidence"], GREEN, 20, hsize=24)
+
+    s = slide("The loop we built", "Design", kcolor=VIOLET,
+              notes="Walk left to right. The coloured stages are the agents. Verify is a plain script, not an AI. The human appears at Approve, but that placement is a choice, which we come back to.")
+    flow(s, 2.2, colorful=True, retry="retry (Verify → Coding)", needs_human="idle")
+    for i, (h, b, c) in enumerate([("Think", "Triage reads the report. Planning proposes the smallest change.", VIOLET),
+                                   ("Do", "QA writes a test that must fail. Coding edits the app.", CORAL),
+                                   ("Check and decide", "Verify runs every test. A person approves the diff.", GREEN)]):
+        card(s, 0.6 + i * 4.1, 4.2, 3.95, 2.3, h, b, c, 17)
+
+    s = slide("Live demo: the coupon bug", "Watch this", kcolor=PINK,
+              notes="Switch to the live page and paste the report. Talk over the flowchart while it runs (two to five minutes). If the live run stalls, use the Replay dropdown on the page.")
+    shape(s, 0.6, 1.9, 6.4, 1.7, TINT[PINK], None)
+    tb(s, 0.85, 1.95, 5.95, 1.6, "“The 10% off coupon only takes Rs 10 off a big cart, it should take off 10% of the subtotal.”",
+       21, False, NAVY, italic=True, anchor=MSO_ANCHOR.MIDDLE)
+    card(s, 0.6, 3.85, 6.4, 2.8, "What to watch", ["The flowchart lights up stage by stage", "Click any stage to see its prompt and output",
+                                                  "If Verify fails, the retry arrow lights", "Nothing ships until someone clicks Approve"], PINK, 17)
+    cd = with_screens("coupon")
+    img = crop(cd / "screens/before.png", CART_BOX, "coupon_before.png")
+    pill(s, 7.5, 1.85, "BEFORE: what the shopper sees", CORAL)
+    picture(s, img, 7.5, 2.35, h=4.3)
+    tb(s, 7.5, 6.65, 5.3, 0.7, "Rs 450 cart with SAVE10 shows Rs 440. It should be Rs 405.", 14, False, SLATE)
+
+    s = slide("How it is built: four moving parts", "Build it yourself", kcolor=TEAL,
+              notes="This is the whole system. No framework: a Flask page, a Python orchestrator, the Claude Code command line run headless, and a folder of evidence.")
+    parts = [("1", "Report page", "Plain English plus an optional screenshot. Shows every stage live.", SKY),
+             ("2", "Orchestrator", "A few hundred lines of Python. Runs the stages in order, enforces the rules.", VIOLET),
+             ("3", "Claude Code, headless", "One command per stage. Each agent is a separate run.", CORAL),
+             ("4", "Evidence folder", "Every prompt, output, test run and diff saved as it happens.", TEAL)]
+    for i, (n, h, b, c) in enumerate(parts):
+        x = 0.6 + i * 3.1
+        card(s, x, 2.1, 2.8, 3.0, h, b, c, 16, num=n, hsize=16)
+        if i < 3:
+            arrow(s, x + 2.83, 3.6, x + 3.07, 3.6, SLATE, 3)
+    shape(s, 0.6, 5.4, 12.2, 1.2, TINT[INDIGO], None)
+    tb(s, 0.85, 5.4, 11.7, 1.2, ["Plus the app itself (Flask), its tests, and a hidden test folder that no agent can read.",
+                                 "Python, plain HTML and JavaScript, git branches. Nothing exotic."], 17, False, NAVY, anchor=MSO_ANCHOR.MIDDLE)
+
+    tri_md = (ROOT / "orchestrator/.claude/agents/triage.md").read_text(encoding="utf-8").splitlines()
+    s = slide("An agent is just a text file", "Build it yourself", kcolor=TEAL,
+              notes="This is the real triage definition from the repo. The top block is configuration the orchestrator reads. The rest is the instruction the model sees.")
+    code(s, 0.6, 1.9, 7.2, 4.9, "\n".join(tri_md[:26]), 13)
+    card(s, 8.1, 1.9, 4.65, 1.5, "Top block = settings", "Which tools, which model, how much it may spend, how long it may run.", INDIGO, 14, hsize=17)
+    card(s, 8.1, 3.55, 4.65, 1.5, "Below = the job", "Role in plain words, what is untrusted, what to return.", TEAL, 14, hsize=17)
+    card(s, 8.1, 5.2, 4.65, 1.6, "Want a new role?", "Copy a file, change the tools and the instructions. That is all.", CORAL, 15, hsize=18)
+
+    s = slide("How the orchestrator runs one agent", "Build it yourself", kcolor=TEAL,
+              notes="Everything important is a flag. The tools list is the real enforcement: an agent without Bash cannot run a command no matter what the prompt says.")
+    cmd = ('claude -p  --output-format stream-json\n'
+           '  --tools "Read,Glob,Grep"        # hard allowlist\n'
+           '  --model sonnet\n'
+           '  --max-budget-usd 0.40           # spend cap\n'
+           '  --json-schema "{...}"           # forces a structured answer\n'
+           '  --add-dir app/                  # only this folder\n'
+           '  --strict-mcp-config  --no-session-persistence\n'
+           '  < prompt on stdin               # report goes in as data')
+    code(s, 0.6, 1.9, 7.4, 4.2, cmd, 14)
+    for i, (h, b, c) in enumerate([("Tools", "The model cannot use a tool that is not listed.", INDIGO),
+                                   ("Budget and timeout", "Each stage has a cap, and a stuck one is killed.", AMBER),
+                                   ("Schema", "Triage must answer in a fixed JSON shape, so code can read it.", TEAL)]):
+        card(s, 8.3, 1.9 + i * 1.5, 4.45, 1.4, h, b, c, 14, hsize=16)
+    tb(s, 0.6, 6.3, 12, 0.7, "Then the orchestrator reads the event stream: which files it read, which commands it ran, what it answered.", 17, False, SLATE)
+
+    s = slide("Rules live in code, not in the prompt", "Guard rails", kcolor=GREEN,
+              notes="We tested the guard rail with a fake agent that tried to edit a test: the orchestrator reverted it and recorded it.")
+    items = [("Hard tool allowlist", "Each agent gets only the tools for its job."),
+             ("Scope checks", "After each stage, edits outside its allowed files are reverted and logged."),
+             ("Work on a branch", "Nothing reaches main without a human click."),
+             ("Reports are untrusted", "Report text is data in a tag, never instructions."),
+             ("Limits everywhere", "Spend cap and timeout per stage. Three attempts, then a human."),
+             ("A hidden second opinion", "Tests no agent can read must also pass.")]
+    cols = [INDIGO, VIOLET, TEAL, CORAL, AMBER, GREEN]
+    for i, (h, b) in enumerate(items):
+        card(s, 0.6 + (i % 3) * 4.1, 1.9 + (i // 3) * 2.55, 3.95, 2.35, h, b, cols[i], 16, num=i + 1, hsize=17)
+
+    s = slide("Build your own loop in six steps", "Your turn", kcolor=INDIGO,
+              notes="This is the slide to photograph. Start with step 1: a task whose result a machine can check.")
+    steps = [("Pick a checkable task", "If you cannot say what done looks like, a loop cannot either."),
+             ("Split it into roles", "Think, build, check. One job each."),
+             ("Least tools per role", "Reviewers read. Builders write. Nobody gets more."),
+             ("Add a check that is not an AI", "Tests, linters, validators. Plain code that cannot be talked round."),
+             ("Choose where humans go", "Approval, feedback or both, wherever the risk is."),
+             ("Cap and record everything", "Budgets, timeouts, retries, and a saved trail.")]
+    cols = [INDIGO, VIOLET, TEAL, GREEN, PINK, AMBER]
+    for i, (h, b) in enumerate(steps):
+        card(s, 0.6 + (i % 3) * 4.1, 1.9 + (i // 3) * 2.55, 3.95, 2.35, h, b, cols[i], 15, num=i + 1, hsize=17)
+
+    s = slide("A human can go anywhere in the loop", "Your turn", kcolor=PINK,
+              notes="Our demo puts one approval at the end. That was our choice. Put the human where a wrong decision is expensive. Approval means yes or no. Feedback means they add direction and the loop continues.")
+    labels = [("Before work starts", "Confirm the task is understood", VIOLET),
+              ("After the plan", "Approve the approach", AMBER),
+              ("After the tests", "Agree what 'correct' means", TEAL),
+              ("When checks fail", "Give a hint, not a rewrite", CORAL),
+              ("Before it ships", "Approve the final result", PINK)]
+    for i, (h, b, c) in enumerate(labels):
+        card(s, 0.6 + i * 2.45, 1.9, 2.3, 2.35, h, b, c, 14, hsize=16)
+    tb(s, 0.6, 4.45, 12.2, 0.4, "Two kinds of human involvement", 18, True, NAVY)
+    card(s, 0.6, 4.95, 5.95, 1.8, "Approval", "A yes or no gate. Fast, safe, and what our demo uses.", PINK, 16, hsize=18)
+    card(s, 6.8, 4.95, 5.95, 1.8, "Feedback", "The person adds direction (“make the cart bigger”) and the loop carries on from there.", VIOLET, 16, hsize=18)
+
+    s = slide("Same loop, different use cases", "Your turn", kcolor=INDIGO,
+              notes="Use one or two rows as examples. The loop shape stays; the roles and the human placement change.")
+    rows = [("Fix a bug", "Failing test, then fix", "Approve the diff"),
+            ("Write a report", "Outline, draft, fact-check script", "Approve the outline, then the final"),
+            ("Answer support tickets", "Classify, draft, policy check", "Approve every reply at first"),
+            ("Clean data", "Profile, propose rules, validate", "Approve rules before they run")]
+    tb(s, 0.8, 1.85, 3.2, 0.4, "Use case", 15, True, MUTED)
+    tb(s, 4.2, 1.85, 4.4, 0.4, "Roles and the machine check", 15, True, MUTED)
+    tb(s, 8.8, 1.85, 4, 0.4, "Where the human goes", 15, True, MUTED)
+    for i, r in enumerate(rows):
+        y = 2.3 + i * 1.12
+        shape(s, 0.6, y, 12.2, 0.95, WHITE, BORDER)
+        tb(s, 0.8, y, 3.3, 0.95, r[0], 19, True, [INDIGO, VIOLET, TEAL, CORAL][i], anchor=MSO_ANCHOR.MIDDLE)
+        tb(s, 4.2, y, 4.4, 0.95, r[1], 16, False, SLATE, anchor=MSO_ANCHOR.MIDDLE)
+        tb(s, 8.8, y, 3.9, 0.95, r[2], 16, True, NAVY, anchor=MSO_ANCHOR.MIDDLE)
+
+    # ---- case 2: remove
+    d = with_screens("remove")
+    _, ms, att, status = stats(d)
+    s = slide("Case 2: the wrong item disappears", "Bug fix", kcolor=CORAL,
+              notes="Add Notebook, Pen Pack and Water Bottle. Remove the first item twice. A shopper expects Water Bottle to remain. Before the fix the page shows Pen Pack after a reload. The visible tests only removed one item, so they never saw it.")
+    flow(s, 1.85, status, w=1.2, gap=0.25, h=0.58)
+    pill(s, 0.6, 3.1, "BEFORE", CORAL)
+    picture(s, crop(d / "screens/before.png", CART_BOX, "remove_before.png"), 0.6, 3.55, h=3.35)
+    pill(s, 3.9, 3.1, "AFTER", GREEN)
+    picture(s, crop(d / "screens/after.png", CART_BOX, "remove_after.png"), 3.9, 3.55, h=3.35)
+    card(s, 7.3, 3.1, 5.45, 1.7, "What happened", "Cart: Notebook, Pen Pack, Water Bottle. Remove the first row twice. Before: Pen Pack stays. After: Water Bottle stays.", CORAL, 15, hsize=17)
+    card(s, 7.3, 4.95, 2.65, 1.95, "Numbers", [mins(ms), f"{att} coding attempt"], INDIGO, 17, hsize=17)
+    card(s, 10.1, 4.95, 2.65, 1.95, "Why tests missed it", "They only removed one item.", AMBER, 15, hsize=17)
+
+    # ---- case 3: urdu
+    d = with_screens("urdu")
+    _, ms, att, status = stats(d)
+    s = slide("Case 3: add an Urdu language toggle", "Feature", kcolor=VIOLET,
+              notes="A feature, not a bug. The loop wrote its own tests first, then built the toggle. I checked the toggle, right-to-left layout and persistence by hand. Product names stayed English and the Urdu wording needs a native speaker.")
+    flow(s, 1.85, status, w=1.2, gap=0.25, h=0.58)
+    pill(s, 0.6, 3.05, "BEFORE: English only", CORAL)
+    picture(s, crop(d / "screens/before_english.png", (0, 0, 1180, 620), "urdu_en.png"), 0.6, 3.5, w=4.4)
+    pill(s, 5.2, 3.05, "AFTER: Urdu, right-to-left", GREEN)
+    picture(s, crop(d / "screens/after_urdu_desktop.png", (0, 0, 1180, 620), "urdu_ur.png"), 5.2, 3.5, w=4.4)
+    pill(s, 9.85, 3.05, "AFTER: mobile", GREEN)
+    picture(s, crop(d / "screens/after_urdu_mobile.png", (0, 0, 780, 1100), "urdu_mobile.png"), 9.85, 3.5, h=3.1)
+    card(s, 0.6, 5.55, 3.0, 1.45, "Numbers", [mins(ms), f"{att} coding attempt"], INDIGO, 15, hsize=16)
+    card(s, 3.75, 5.55, 5.85, 1.45, "Still needs a human", "Product names stayed English. Urdu wording needs a native speaker.", AMBER, 15, hsize=16)
+
+    # ---- case 4
+    d = with_screens("cluttered")
+    tri = sf(d, "03_triage.json")
+    s = slide("Case 4: “make it look nicer”", "Where loops stop", kcolor=AMBER,
+              notes="This is a design request, closer to a feature than a bug, and no test can say whether a page looks nicer. Triage said so and the loop stopped. Nothing changed. A person has to turn taste into something checkable.")
+    flow(s, 1.85, {"Report": "passed", "Triage": "passed"}, needs_human="hit", w=1.2, gap=0.25, h=0.58)
+    shape(s, 0.6, 3.2, 6.3, 0.95, TINT[AMBER], None)
+    tb(s, 0.8, 3.2, 5.9, 0.95, "“The page looks cluttered, please make it nicer.”", 20, False, NAVY, italic=True, anchor=MSO_ANCHOR.MIDDLE)
+    card(s, 0.6, 4.35, 6.3, 2.55, "Triage said (its own words)", tri["structured"]["reason"][:260], AMBER, 15, hsize=17)
+    picture(s, crop(d / "screens/page_as_is.png", (0, 0, 1180, 620), "cluttered.png"), 7.2, 3.2, w=5.55)
+    shape(s, 7.2, 6.05, 5.55, 0.85, TINT[GREEN], None)
+    tb(s, 7.2, 6.05, 5.55, 0.85, "Nothing was changed. No branch was created.", 17, True, "166534", PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+
+    s = slide("What a human adds to unstick it", "Human feedback", kcolor=AMBER,
+              notes="This is the feedback style of human involvement. The person turns a feeling into criteria, and then the same loop can run.")
+    card(s, 0.6, 1.9, 5.95, 4.6, "“Make it nicer”", ["Cannot be tested", "Nobody can say when it is done", "So the loop stops and asks"], CORAL, 20, hsize=22)
+    card(s, 6.8, 1.9, 5.95, 4.6, "A checkable version", ["Cart table text is at least 16 px", "Remove button visible without scrolling on mobile",
+                                                      "Product cards sit in a grid of three", "", "Now it is a feature, and the loop can run"], GREEN, 18, hsize=22)
+
+    s = slide("What went wrong while building this", "Honesty", kcolor=CORAL,
+              notes="Say these out loud. They are the most useful part of the talk for anyone who wants to try this.")
+    w = [("Same task, different result", "We ran the coupon case several times. One run needed a retry (a decimal where tests wanted whole rupees). The others passed first time."),
+         ("My own shortcut broke the rule", "A careless git command of mine put a fix on main without approval. Guard rails only protect what goes through them."),
+         ("Hidden tests can be wrong too", "My coupon check matched exact page markup, so it rejected a correct Urdu change. I rewrote it to read only the total's value."),
+         ("Plumbing took most of the time", "Windows paths, quoting and process bugs, not the AI. A fake-agent mode now tests the plumbing in a minute.")]
+    for i, (h, b) in enumerate(w):
+        card(s, 0.6 + (i % 2) * 6.15, 1.9 + (i // 2) * 2.55, 5.95, 2.35, h, b, [CORAL, AMBER, VIOLET, TEAL][i], 15, hsize=18)
+
+    s = slide("Limits you should know about", "Honest limits", kcolor=AMBER,
+              notes="Tie each limit to what we saw. Test quality is why the coupon bug existed in the first place.")
+    L = [("Test quality", "A loop is only as good as its tests. Weak tests let the original bug in."),
+         ("Translation", "The Urdu text was machine written. A native speaker must review it."),
+         ("Security", "Reports and screenshots are untrusted input. Treat them like a web form."),
+         ("Cost", "Small here, but retries and big codebases scale it. Caps are essential."),
+         ("Accountability", "Whoever clicks Approve owns the change. Make the diff easy to read.")]
+    for i, (h, b) in enumerate(L):
+        card(s, 0.6 + (i % 3) * 4.1, 1.9 + (i // 3) * 2.55, 3.95, 2.35, h, b, [INDIGO, VIOLET, CORAL, TEAL, AMBER][i], 16, hsize=18)
+
+    s = slide("Proposal: a one-month pilot", "Next step", kcolor=GREEN,
+              notes="Keep the ask small: one team, one repo, humans stay in charge.")
+    P = [("Week 1", "Pick one internal tool with a good test suite. Set budgets and tool limits.", INDIGO),
+         ("Weeks 2 and 3", "Run real small bug reports through the loop. Every change still needs a human approval.", VIOLET),
+         ("Week 4", "Measure time saved, retries, wrong fixes caught and cost per case. Decide go or no-go.", GREEN)]
+    for i, (h, b, c) in enumerate(P):
+        card(s, 0.6 + i * 4.1, 1.9, 3.95, 3.1, h, b, c, 17, hsize=22)
+    shape(s, 0.6, 5.3, 12.15, 1.3, TINT[INDIGO], None)
+    tb(s, 0.85, 5.3, 11.7, 1.3, "Success looks like: fewer repeat prompts, every change traceable, nobody surprised by what shipped.", 22, True, NAVY, anchor=MSO_ANCHOR.MIDDLE)
+
+    s = slide(dark=True, notes="Questions. The repo is public.")
+    tb(s, 0.8, 2.3, 11.7, 1.5, "Questions?", 64, True, WHITE)
+    tb(s, 0.8, 4.4, 11.7, 1.4, ["Everything shown today is saved evidence you can replay.", "github.com/mohib2000/designing-loops"], 24, False, "FDF2F8")
+
+    prs.save(OUT / "Stop_Prompting_Start_Designing_Loops.pptx")
+    print("saved main deck:", len(prs.slides), "slides")
+
+
+# =================================================================== BACKUP DECK (coupon walkthrough)
+def build_backup():
+    new_deck()
+    cd = with_screens("coupon")
+    tl, ms, att, status = stats(cd)
+    report = jload(cd / "report.json")["text"]
+    tri, qa, pl = sf(cd, "03_triage.json"), sf(cd, "06_qa.json"), sf(cd, "08_planning.json")
+    c1, c2 = sf(cd, "10_coding_attempt1.json"), sf(cd, "14_coding_attempt2.json")
+    v1, v2 = sf(cd, "12_verify_attempt1.json"), sf(cd, "16_verify_attempt2.json")
+    acc, appr = sf(cd, "18_acceptance_check.json"), sf(cd, "19_approve.json")
+    dur = {}
+    for e in tl:
+        if e["status"] in ("passed", "failed") and e.get("duration_ms"):
+            dur[(e["stage"], e.get("attempt"))] = e["duration_ms"]
+
+    def head(s, role, tools, key):
+        tb(s, 0.6, 1.6, 10, 0.5, role, 17, False, SLATE)
+        pill(s, 10.5, 0.45, f"took {mins(dur.get(key, 0))}", INDIGO, 2.2)
+        tb(s, 0.6, 2.05, 12.1, 0.4, f"Allowed tools: {tools}", 14, True, INDIGO)
+
+    fl = dict(w=1.2, gap=0.25, h=0.58)
+    s = slide(dark=True, notes="Backup only. Use if the live run fails and you want to walk through a recorded one.")
+    tb(s, 0.8, 2.4, 11.7, 2.0, ["Backup: the coupon fix,", "stage by stage"], 52, True, WHITE, space=0)
+    tb(s, 0.8, 4.8, 11.7, 0.8, "A recorded real run. Every screen is read from the saved evidence.", 22, False, "FDF2F8")
+
+    s = slide("The report", "Coupon | Report", kcolor=SKY)
+    shape(s, 0.6, 1.9, 12.1, 1.5, TINT[SKY], None)
+    tb(s, 0.85, 1.9, 11.6, 1.5, f"“{report}”", 24, False, NAVY, italic=True, anchor=MSO_ANCHOR.MIDDLE)
+    picture(s, crop(cd / "screens/before.png", CART_BOX, "coupon_before.png"), 0.6, 3.6, h=3.4)
+    picture(s, crop(cd / "screens/after.png", CART_BOX, "coupon_after.png"), 4.6, 3.6, h=3.4)
+    tb(s, 8.8, 3.7, 4, 3.0, ["Left: before (Rs 440)", "Right: after (Rs 405)", "", "Why tests missed it: the old test used a Rs 100 cart, where a flat Rs 10 and 10% give the same answer."], 16, False, SLATE)
+
+    s = slide("Triage reads the report", "Coupon | Triage", kcolor=VIOLET)
+    head(s, "Reads the report and the code, then classifies it. Cannot change anything.", tri["allowed_tools"], ("triage", None))
+    flow(s, 2.6, {"Report": "passed", "Triage": "passed"}, needs_human="idle", **fl)
+    st = tri["structured"]
+    card(s, 0.6, 4.2, 5.9, 2.7, "Its answer", [f"Type: {st['type']}", f"Area: {st['likely_area']}", f"Read: {short_paths(tri['files_read'])}"], VIOLET, 16)
+    card(s, 6.8, 4.2, 5.95, 2.7, f"Acceptance criteria ({len(st.get('acceptance_criteria', []))})", [c[:105] for c in st.get("acceptance_criteria", [])[:4]], INDIGO, 13)
+
+    s = slide("QA writes a test that must fail first", "Coupon | QA", kcolor=TEAL)
+    head(s, "Turns the criteria into a test and proves it fails before any fix exists.", qa["allowed_tools"], ("qa", None))
+    flow(s, 2.6, {k: "passed" for k in STAGES[:3]}, **fl)
+    card(s, 0.6, 4.2, 4.6, 2.7, "What it did", [f"New test: {', '.join(Path(p).name for p in qa['new_test_files'])}", "Existing tests untouched"], TEAL, 15)
+    code(s, 5.4, 4.2, 7.35, 2.7, qa["pre_fix_test_output"].strip(), 12, tail=True)
+
+    s = slide("Planning proposes a minimal change", "Coupon | Planning", kcolor=AMBER)
+    head(s, "Reads the failing test and the code, writes a minimal plan. Read-only.", pl["allowed_tools"], ("planning", None))
+    flow(s, 2.6, {k: "passed" for k in STAGES[:4]}, **fl)
+    shape(s, 0.6, 4.1, 12.1, 2.8, WHITE, BORDER)
+    tb(s, 0.8, 4.2, 11.7, 2.6, pl["final_text"].strip()[:850], 15, False, SLATE)
+
+    s = slide("Coding, first attempt", "Coupon | Coding 1", kcolor=CORAL)
+    head(s, "Edits the app code to follow the plan. No shell, no access to tests.", c1["allowed_tools"], ("coding", 1))
+    flow(s, 2.6, {k: "passed" for k in STAGES[:5]}, **fl)
+    card(s, 0.6, 4.2, 5.9, 2.7, "What it said", [c1["final_text"].strip()[:320]], CORAL, 14)
+    card(s, 6.8, 4.2, 5.95, 2.7, "What it did", [f"Edited: {short_paths(c1['files_written'])}", f"Test edits reverted by guard: {len(c1['test_violations_reverted'])}"], INDIGO, 16)
+
+    s = slide("Verify catches it", "Coupon | Verify 1", kcolor=GREEN)
+    head(s, "A plain script runs every test. No judgment, no opinions.", "none (not an agent)", ("verify", 1))
+    flow(s, 2.6, {**{k: "passed" for k in STAGES[:5]}, "Verify": "failed"}, retry="retry (attempt 2)", **fl)
+    code(s, 0.6, 4.2, 12.15, 2.7, v1["output"].strip(), 12, tail=True)
+
+    s = slide("Coding, second attempt", "Coupon | Coding 2", kcolor=CORAL)
+    head(s, "Same agent, now given the failing output from Verify.", c2["allowed_tools"], ("coding", 2))
+    flow(s, 2.6, {**{k: "passed" for k in STAGES[:5]}, "Verify": "failed"}, retry="retry (attempt 2)", **fl)
+    card(s, 0.6, 4.2, 12.15, 2.7, "What it said", [c2["final_text"].strip()[:650]], GREEN, 15)
+
+    s = slide("Verify passes", "Coupon | Verify 2", kcolor=GREEN)
+    head(s, "Same script, same tests.", "none (not an agent)", ("verify", 2))
+    flow(s, 2.6, {k: "passed" for k in STAGES[:6]}, **fl)
+    code(s, 0.6, 4.2, 12.15, 2.7, v2["output"].strip(), 12, tail=True)
+
+    s = slide("A second opinion the agents never saw", "Coupon | Hidden check", kcolor=TEAL)
+    tb(s, 0.6, 1.7, 12, 1.0, "Hidden tests live outside the app folder. They use a Rs 450 cart: the wrong formula gives Rs 440, the right one Rs 405.", 18, False, SLATE)
+    code(s, 0.6, 2.9, 12.15, 4.0, acc["output"].strip(), 12, color="86EFAC")
+
+    s = slide("A human approves the diff, then it ships", "Coupon | Approve and deploy", kcolor=PINK)
+    flow(s, 1.8, {k: "passed" for k in STAGES}, **fl)
+    code(s, 0.6, 3.0, 12.15, 3.0, appr["diff"].strip(), 14)
+    tb(s, 0.6, 6.3, 12.1, 0.6, f"{mins(ms)} of stage time, {att} coding attempts.", 22, True, INDIGO)
+
+    prs.save(OUT / "Backup_coupon_walkthrough.pptx")
+    print("saved backup deck:", len(prs.slides), "slides")
+
+
+build_main()
+build_backup()

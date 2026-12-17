@@ -7,3 +7,4 @@ venv/
 app/node_modules/
 evidence_stub/
 slides/*.pptx
+slides/_crops/
