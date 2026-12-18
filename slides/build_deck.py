@@ -582,6 +582,48 @@ def build_main():
     for k, (h, body, c) in enumerate(J):
         card(s, 0.6 + (k % 3) * 4.1, 1.9 + (k // 3) * 2.55, 3.95, 2.35, h, body, c, 15, num=k + 1, hsize=17)
 
+    # ---- example design: automatic multi-stage review on every pull request
+    s = slide("Example: a review loop on every PR", "A loop for our own teams", kcolor=CORAL,
+              notes="This is a design, not something we built today. When a developer opens or updates a pull request, a loop starts by itself. Plain tools run first because they are cheap and cannot be talked round. Then several narrow reviewers run side by side, each looking for one kind of problem. A consolidator removes duplicates and ranks what is left, and the findings arrive as comments on the PR before a human reviewer even opens it. The aim: problems are raised before the work goes live and reaches the client. The loop never merges. A person does.")
+    def lbox(x, y, w, h, head, body, col, hs=15, bs=12.5):
+        shape(s, x, y, w, h, WHITE, col, lw=1.75)
+        tb(s, x + 0.12, y + 0.08, w - 0.24, 0.4, head, hs, True, col)
+        tb(s, x + 0.12, y + 0.5, w - 0.24, h - 0.55, body, bs, False, SLATE)
+    lbox(0.6, 3.25, 1.85, 1.5, "PR opened", "Triggers the loop. Again on every new push.", SKY)
+    lbox(2.75, 3.25, 2.2, 1.5, "Plain checks", "Secret scan, dependency audit, linter, types, tests. No AI.", GREEN)
+    revs = [("Security", "Injection, secrets, unsafe inputs, risky dependencies", CORAL),
+            ("Correctness and quality", "Bugs, missing tests, unclear code", TEAL),
+            ("Performance", "Slow queries, wasteful loops, memory use", AMBER),
+            ("Optimization", "Duplication, simpler design, dead code", VIOLET)]
+    for k, (h, b, c) in enumerate(revs):
+        lbox(5.3, 1.9 + k * 1.2, 3.1, 1.05, h, b, c, 14, 12)
+    lbox(8.75, 3.25, 1.95, 1.5, "Consolidate", "Remove duplicates, rank by severity, keep it short.", INDIGO)
+    lbox(11.0, 3.25, 1.75, 1.5, "Human decides", "Reads the comments, then approves or asks for changes.", PINK, 13)
+    for x1, x2 in [(2.45, 2.75), (4.95, 5.3), (8.4, 8.75), (10.7, 11.0)]:
+        arrow(s, x1, 4.0, x2, 4.0, SLATE, 2.5)
+    tb(s, 5.3, 6.72, 7.4, 0.4, "Reviewers are read-only and run side by side. A new push runs the loop again.", 13, False, MUTED)
+
+    s = slide("What it takes to build that loop", "Same pieces as our demo", kcolor=CORAL,
+              notes="Everything maps to today's demo: agents as text files, a hard tool allowlist, a machine check, evidence saved, and a human at the end. The new points are the trigger and the consolidation. Tune the reviewers over time: every comment a developer dismisses is feedback, so track the false-alarm rate and adjust the prompts.")
+    R = [("Trigger", "A webhook or CI job starts the loop when a PR is opened or updated, and comments on that PR.", SKY),
+         ("Plain checks first", "Scanners, linters, type checks and tests run before any AI. Cheap, repeatable, and the AI reads their output.", GREEN),
+         ("Narrow reviewers", "One prompt per concern, each with read-only tools. A reviewer cannot edit the code it judges.", CORAL),
+         ("Consolidate and rank", "Merge duplicates, drop weak findings, mark blockers. A developer wants five good comments, not forty.", INDIGO),
+         ("Comment, never merge", "Findings go on the PR and a status check. The loop cannot merge. A person still approves.", PINK),
+         ("Code is untrusted input", "Comments and strings inside a PR can try to instruct the reviewer. Treat them as data, as we do with bug reports.", AMBER)]
+    for k, (h, body, c) in enumerate(R):
+        card(s, 0.6 + (k % 3) * 4.1, 1.9 + (k // 3) * 2.55, 3.95, 2.35, h, body, c, 15, num=k + 1, hsize=17)
+
+    s = slide("Where it can run: our own hardware", "Cost and privacy", kcolor=GREEN,
+              notes="This is a proposal and has not been tested. We have a DGX Spark and Jetson devices with 32 GB and 64 GB, plus Thor. Idea: run the reviewers on local open-weight models instead of paying per use. The loop design stays the same, and the model behind each role is swappable. What is not built: today's demo agents run on Claude Code with hosted Claude models. A local version would use custom agents, the same prompt files and tool limits, calling models served by Ollama on the DGX Spark. Our orchestrator would need a runner for that. The honest caveat: local models are usually weaker than the best hosted ones, so measure on our own past pull requests before trusting it, and keep a hosted model as a fallback for hard cases.")
+    H = [("DGX Spark", "Our biggest local machine. Serves the larger model through Ollama for the reviewers that need depth, such as security and correctness.", GREEN),
+         ("Jetson 64 GB and Thor", "Mid-size models for performance and optimization reviews, and for consolidating the findings.", TEAL),
+         ("Jetson 32 GB", "Small, fast models for first-pass work: summarise the diff, classify files, filter noise.", SKY)]
+    for k, (h, body, c) in enumerate(H):
+        card(s, 0.6 + k * 4.1, 1.9, 3.95, 2.2, h, body, c, 15, hsize=18)
+    card(s, 0.6, 4.35, 5.95, 2.4, "Why run it ourselves", ["Cost per review is close to zero once the hardware is paid for", "Client code never leaves our network", "No rate limits, always on"], GREEN, 15, hsize=19)
+    card(s, 6.8, 4.35, 5.95, 2.4, "How we stay honest", ["Demo agents use Claude Code. Local means custom agents on Ollama: not built yet", "Local models are usually weaker: test on our past PRs first", "Keep a hosted model as a fallback for hard cases"], AMBER, 15, hsize=19)
+
     s = slide("Limits you should know about", "Honest limits", kcolor=AMBER,
               notes="Tie each limit to what we saw. Test quality is why the coupon bug existed in the first place.")
     L = [("Test quality", "A loop is only as good as its tests. Weak tests let the original bug in."),
