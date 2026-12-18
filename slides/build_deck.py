@@ -275,10 +275,10 @@ def build_main():
                                                     "", "Every step leaves evidence"], GREEN, 20, hsize=24)
 
     s = slide("The loop we built", "Design", kcolor=VIOLET,
-              notes="Walk left to right. The coloured stages are the agents. Verify is a plain script, not an AI. The human decides at Approve. Triage can also stop early: if a request is unclear or untestable, the loop halts and hands it to a person instead of guessing (that is Case 4).")
+              notes="Walk left to right. The coloured stages are the agents. Verify is a plain script, not an AI. The human decides at Approve. Why QA comes before Planning: the failing test is the proof the bug is real and the definition of fixed. Planning plans against it, Coding must make it pass, and if QA's test passes straight away the loop stops, because it does not reproduce the bug. Triage can also stop early: if a request is unclear or untestable, the loop halts and hands it to a person instead of guessing (that is Case 4).")
     flow(s, 2.2, colorful=True, retry="retry (Verify → Coding)", needs_human="idle")
-    for i, (h, b, c) in enumerate([("Think", "Triage reads the report. Planning proposes the smallest change.", VIOLET),
-                                   ("Do", "QA writes a test that must fail. Coding edits the app.", CORAL),
+    for i, (h, b, c) in enumerate([("Understand and prove", "Triage reads the report. QA turns it into a test that must fail, so the bug is proven before anyone fixes it.", VIOLET),
+                                   ("Plan and build", "Planning reads that failing test and proposes the smallest change. Coding makes the edit.", CORAL),
                                    ("Check and decide", "Verify runs every test. A person approves the diff.", GREEN)]):
         card(s, 0.6 + i * 4.1, 4.2, 3.95, 2.3, h, b, c, 17)
 
