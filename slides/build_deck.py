@@ -408,7 +408,7 @@ def build_main():
     for i, (h, b, c) in enumerate([("Repeatable", "Same steps, same checks, every time, whoever is watching.", INDIGO),
                                    ("Safe by construction", "Rules are enforced by code, so a bad prompt cannot skip them.", GREEN),
                                    ("Auditable", "Every prompt, output and decision is saved and can be replayed.", TEAL),
-                                   ("Runs without you", "Starts from a report. You step in only where you chose to.", VIOLET)]):
+                                   ("Runs on its own until needed", "Starts from a report. You step in only where you chose to.", VIOLET)]):
         card(s, 0.6 + (i % 2) * 6.15, 1.9 + (i // 2) * 2.1, 5.95, 1.9, h, b, c, 16, hsize=19)
     shape(s, 0.6, 6.15, 12.15, 0.95, TINT[AMBER], None)
     tb(s, 0.85, 6.15, 11.7, 0.95, "It does not replace judgment. Deciding what \u201cdone\u201d means, and taste, still need a person (case 4).", 18, True, "92400E", anchor=MSO_ANCHOR.MIDDLE)
@@ -523,7 +523,7 @@ def build_main():
     card(s, 9.85, 2.35, 2.9, 4.6, "What changed", ["Toggle button", "Labels in Urdu", "Right-to-left layout", "Choice remembered"], VIOLET, 16, hsize=18)
 
     s = slide("After: it works on mobile too", "Case 3 | After, mobile", kcolor=VIOLET,
-              notes="Phone-sized screen with the toggle on. I checked this by hand. Product names stayed English, and the Urdu wording needs a native speaker.")
+              notes="Phone-sized screen with the toggle on. We checked this by hand. Product names stayed English, and the Urdu wording needs a native speaker.")
     pill(s, 0.6, 1.85, "AFTER: phone screen", GREEN)
     picture(s, crop(d / "screens/after_urdu_mobile.png", (0, 0, 780, 1100), "urdu_mobile.png"), 0.6, 2.35, h=4.75)
     card(s, 5.0, 2.35, 7.75, 2.0, "Checked by a person", "Toggle visible on desktop and mobile, right-to-left layout, setting kept after reload.", GREEN, 17, hsize=18)
